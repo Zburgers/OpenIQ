@@ -30,7 +30,7 @@ score(form, model, responses) -> ScoreResult
 
 form  := { form_id, form_version, manifest_hash }   # immutable manifest of item IDs
 model := { model_id, model_version,
-           family: "1PL" | "3PL",
+           family: "1PL" | "2PL" | "3PL",
            param_source, param_hash }               # versioned parameter export
 responses := { item_id -> 0 | 1 }                   # only observed, manifest-listed items
 ```
@@ -40,10 +40,10 @@ Parameter file (upstream export, e.g. from Study 001 `data/params.csv` after G0-
 | column | meaning |
 |---|---|
 | `item_id` | sandbox/stable ID, never item content |
-| `model` | `1PL` or `3PL` — params are never mixed across families |
+| `model` | `1PL`, `2PL`, or `3PL` — params are never mixed across families |
 | `a` (`alpha`) | discrimination (1PL: fixed `1.0`, may be omitted) |
 | `b` (`beta`) | difficulty |
-| `c` (`gamma`) | guessing (1PL: fixed `0.0`, may be omitted) |
+| `c` (`gamma`) | guessing (1PL and 2PL: fixed `0.0`, may be omitted) |
 | `param_source` | provenance string, e.g. `mars-irt@04eecdaf…` or `G0-4-export` |
 | `param_hash` | sha256 of the export bytes |
 
@@ -55,6 +55,7 @@ For item *j* with parameters `(a_j, b_j, c_j)` and response `x_j`:
 
 ```
 1PL:  a_j = 1, c_j = 0                     # single difficulty per item
+2PL:  a_j, b_j free, c_j = 0               # discrimination and difficulty per item
 3PL:  a_j, b_j, c_j free (from upstream export)
 
 π_j(θ) = 1 / (1 + exp(-a_j · (θ - b_j)))         # logistic core
@@ -62,7 +63,9 @@ p_j(θ) = c_j + (1 - c_j) · π_j(θ)                # ICC
 P(x_j | θ) = p_j(θ)^x_j · (1 - p_j(θ))^(1 - x_j)
 ```
 
-Both families are supported; exactly one is active per `model_id`. Choosing 1PL vs 3PL is a **model version change**, not a silent toggle — the report records which ran.
+Exactly one family is active per `model_id`. Changing families is a **model version change**, recorded in the report.
+OMIB publishes 2PL parameters on the logistic metric used here. To follow OMIB scoring, the caller records an
+explicit skip as a response of 0 and omits items never reached as missing.
 
 ## 3. Estimator — EAP (reported), MAP (cross-check)
 
@@ -216,7 +219,7 @@ Copy rules for any future UI: the disclaimer line is **verbatim and always prese
 
 - **Tier A — pure cross-language check:** hand-rolled R EAP/MAP (same grid, same prior, same logsumexp) vs Python implementation. Isolates language/float error from `mirt` internals.
   **Tolerance:** `|Δθ̂| ≤ 1e-8`, `|ΔSE| ≤ 1e-8`, `|ΔI(θ)| ≤ 1e-8` (absolute) at probe thetas `{−3, −1, 0, +1, +3}`.
-- **Tier B — against `mirt`:** `mirt()` built with **fixed item parameters** from the fixture export (`pars=` values, params constrained so nothing is re-estimated), then `fscores(method = "EAP", SE = TRUE)` and `fscores(method = "MAP", SE = TRUE)`.
+- **Tier B — against `mirt`:** `mirt()` built with **fixed item parameters** from the fixture export (`pars=` values, params constrained so nothing is re-estimated), then `fscores(method = "EAP", full.scores.SE = TRUE)` and `fscores(method = "MAP", full.scores.SE = TRUE)` (mirt 1.47 signature — `SE` is not an `fscores` argument; verify against `args(fscores)` at runtime rather than trusting docs).
   **Predeclared tolerance:** `|Δθ| ≤ 0.01`, `|ΔSE| ≤ 0.01` (target ≤ 1e-3). Rationale: 0.01 on a SD = 1 metric is ~1/20 of a typical reported SE (≈0.2–0.5), so it cannot change interpretation. Any exceedance → post to `#scoring-app` + `#red-team` with the delta table; investigate quadrature/model mismatch; **no silent tolerance bumps, no silent code patches** (Study 001 protocol rule).
 - Info-function check: `I(θ)` from Python vs analytic R formula (Tier A tolerance) and vs `mirt::testinfo()` (Tier B tolerance).
 
