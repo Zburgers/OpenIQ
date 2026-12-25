@@ -1,13 +1,15 @@
 """Fetch tests run against a local HTTP server with made-up bytes only."""
 
 import hashlib
+import io
 import threading
+import zipfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import quote, unquote
 
 import pytest
 
-from openiq_app.fetch import FetchError, expected_files, fetch_files
+from openiq_app.fetch import FetchError, expected_files, fetch_bundle, fetch_files
 from openiq_app.forms import INPUTS
 
 
@@ -115,7 +117,52 @@ def test_sign_in_page_is_reported_as_closed(tmp_path):
     with HTTPServer(("127.0.0.1", 0), Page) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}/x"
-        with pytest.raises(FetchError, match="signing in"):
+        with pytest.raises(FetchError, match="asks for a sign-in"):
             fetch_files({name: (url, "0" * 64) for name in INPUTS}, tmp_path)
         server.shutdown()
     assert not list(tmp_path.iterdir())
+
+
+def make_bundle(payloads):
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as bundle:
+        for name, data in payloads.items():
+            bundle.writestr(name, data)
+    return packed.getvalue()
+
+
+@pytest.fixture()
+def bundled():
+    data, hits = make_bundle({**PAYLOADS, "../escape.txt": b"never unpacked"}), []
+    server = make_server({"b.zip": data}, hits)
+    yield f"http://127.0.0.1:{server.server_port}/b.zip", hashlib.sha256(data).hexdigest(), hits
+    server.shutdown()
+
+
+def test_bundle_fills_in_missing_files_only(bundled, tmp_path):
+    url, sha, hits = bundled
+    dest = tmp_path / "omib"
+    dest.mkdir()
+    kept = dest / INPUTS[0]
+    kept.write_bytes(PAYLOADS[INPUTS[0]])
+    before = kept.stat().st_mtime_ns
+    fetch_bundle(expected_for("http://unused.invalid"), dest, url, sha)
+    assert {p.name for p in dest.iterdir()} == set(INPUTS) and kept.stat().st_mtime_ns == before
+    assert not (tmp_path / "escape.txt").exists()
+    fetch_bundle(expected_for("http://unused.invalid"), dest, url, sha)
+    assert len(hits) == 1  # nothing to download the second time
+
+
+def test_changed_bundle_is_discarded(bundled, tmp_path):
+    url, _, _ = bundled
+    with pytest.raises(FetchError, match="pinned SHA-256"):
+        fetch_bundle(expected_for("http://unused.invalid"), tmp_path, url, "0" * 64)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_bundle_never_replaces_a_file_that_differs(bundled, tmp_path):
+    url, sha, _ = bundled
+    (tmp_path / INPUTS[0]).write_bytes(b"something of the user's")
+    with pytest.raises(FetchError, match="preserved"):
+        fetch_bundle(expected_for("http://unused.invalid"), tmp_path, url, sha)
+    assert (tmp_path / INPUTS[0]).read_bytes() == b"something of the user's"

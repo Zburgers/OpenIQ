@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0 (26 December 2026)
+
+### Added
+
+- The puzzle files now download by themselves, so a fresh copy has a working reasoning test.
+- Sixteen personality types with strengths, weak points, friendship, love, work and best matches.
+- People page: leaderboards, match rates for love, friendship and work, and ratings of each other.
+- Codes for comparing with friends on other computers, without a server.
+- Six more cognitive tests: block span, two-back, reaction time, colour words, trails and number series.
+
+### Changed
+
+- Cognitive tests no longer need the reasoning test first, and each result is kept in the history. Results of extra tasks from 0.3.0 stay in that sitting's report.
+- System moved from the menu to the bottom of the page.
+
+### Known gaps
+
+- Match rates and types rest on weak evidence. [`docs/METHOD.md`](docs/METHOD.md) explains it.
+- The cognitive tests have no comparison group.
+- Tested on Fedora with Chrome only.
+
 ## 0.3.0 (26 December 2026)
 
 First public release.

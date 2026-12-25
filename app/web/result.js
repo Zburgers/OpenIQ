@@ -229,7 +229,7 @@ export async function result(alive, sid) {
     section("Next",
       h("div", { class: "row" },
         primaryLink("Back to your steps", ""),
-        link("Extra tasks", "tasks"),
+        link("Cognitive tests", "tasks"),
         h("a", { class: "btn", href: `/api${sessionPath(sid)}/report.md`, download: "openiq-report.md" }, "Download Markdown"),
         button("Download JSON", json)),
       h("div", { class: "row" },

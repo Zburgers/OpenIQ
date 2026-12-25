@@ -174,7 +174,7 @@ export function run(container, { signal, seed } = {}) {
       const summary = { correct: s.correct, total: s.total, median_correct_rt_ms: s.median_correct_rt_ms };
       showDone(summary);
       return {
-        task_version: TASK_VERSION, seed: seedUsed, trials,
+        task_version: TASK_VERSION, seed: seedUsed, trials, score: summary.correct,
         summary: {
           Correct: `${summary.correct} of ${summary.total}`,
           'Median time on correct trials': summary.median_correct_rt_ms === null

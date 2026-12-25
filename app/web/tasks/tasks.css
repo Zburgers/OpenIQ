@@ -139,3 +139,78 @@
     height: 6rem;
   }
 }
+
+/* Newer tests */
+.task h2 + p { margin-top: 0.75rem; }
+.task p + p, .task p + .btn { margin-top: 0.75rem; }
+.task-note { padding: 3rem 0; text-align: center; font-size: 1.25rem; }
+.task .task-panel {
+  display: block;
+  width: 100%;
+  min-height: min(20rem, 50vh);
+  margin-top: 1rem;
+  font: 600 1.75rem/1.2 var(--serif);
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.task .task-panel.now { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.task-board {
+  position: relative;
+  width: min(100%, 30rem, 62vh);
+  aspect-ratio: 1;
+  margin: 1rem auto 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.task .task-block {
+  position: absolute;
+  width: 17%;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  background: var(--track);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.task .task-block:disabled { cursor: default; }
+.task .task-block.lit { background: var(--accent); border-color: var(--accent); }
+.task .task-circle {
+  position: absolute;
+  width: 13%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  font: 600 1.1rem/1 var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.task .task-circle.done { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.task .task-wide { width: 100%; min-height: 56px; touch-action: manipulation; }
+.task .task-wide.pressed { outline: 3px solid var(--accent); outline-offset: 3px; }
+/* Ink colours sit on white in both themes, so everyone sees the same test. */
+.task-digit-stage:has(.task-word), .task-choice-row.task-four { border-radius: var(--radius); }
+.task-digit-stage:has(.task-word) { background: #fff; }
+.task-word { font-size: 3rem; font-weight: 700; }
+.ink-red { color: #d11f2f; }
+.ink-blue { color: #1f5fd6; }
+.ink-green { color: #1a8a45; }
+.ink-yellow { color: #d9a200; }
+.task-series { margin-top: 1rem; font: 600 1.75rem/1.4 var(--serif); font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .task-four { display: grid; grid-template-columns: 1fr 1fr; }
+  .task-recall-row { flex-wrap: wrap; }
+}

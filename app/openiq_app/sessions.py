@@ -61,6 +61,30 @@ class Sessions:
         for table in ("sessions", "personality_results"):
             if "profile" not in {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN profile TEXT")
+        # NULL until the person joins the group on the People page.
+        if "sharing" not in {row[1] for row in conn.execute("PRAGMA table_info(profiles)")}:
+            conn.execute("ALTER TABLE profiles ADD COLUMN sharing TEXT")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS task_results (
+                id TEXT PRIMARY KEY,
+                profile TEXT NOT NULL,
+                task TEXT NOT NULL,
+                completed_at TEXT NOT NULL,
+                score REAL NOT NULL,
+                data TEXT NOT NULL
+            )
+        """)
+        conn.execute("CREATE TABLE IF NOT EXISTS friends (id TEXT PRIMARY KEY, added_at TEXT NOT NULL, card TEXT NOT NULL)")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS ratings (
+                rater TEXT NOT NULL,
+                target TEXT NOT NULL,
+                rater_name TEXT NOT NULL,
+                completed_at TEXT NOT NULL,
+                answers TEXT NOT NULL,
+                PRIMARY KEY (rater, target)
+            )
+        """)
         if conn.execute("SELECT 1 FROM profiles LIMIT 1").fetchone() is None:
             self.insert_profile(conn, DEFAULT_PROFILE)
         # Results saved before profiles existed belong to whoever is using the app now.
@@ -125,7 +149,8 @@ class Sessions:
                         WHERE s.profile = p.id AND s.manifest = :manifest AND s.completed_at IS NOT NULL),
                     (SELECT count(*) FROM personality_results r WHERE r.profile = p.id),
                     EXISTS (SELECT 1 FROM sessions s
-                        WHERE s.profile = p.id AND s.manifest = :manifest AND s.completed_at IS NULL)
+                        WHERE s.profile = p.id AND s.manifest = :manifest AND s.completed_at IS NULL),
+                    (SELECT count(*) FROM task_results t WHERE t.profile = p.id), p.sharing
                 FROM profiles p ORDER BY p.rowid
                 """,
                 {"manifest": self.manifest},
@@ -134,6 +159,7 @@ class Sessions:
             {
                 "id": row[0], "name": row[1], "created_at": row[2], "active": bool(row[3]),
                 "n_reasoning": row[4], "n_personality": row[5], "unfinished": bool(row[6]),
+                "n_tasks": row[7], "sharing": json.loads(row[8]) if row[8] else None,
             }
             for row in rows
         ]
@@ -156,8 +182,9 @@ class Sessions:
         """Remove a profile with everything saved under it. One profile always remains."""
         with self.connect(write=True) as conn:
             self.require_profile(conn, profile_id)
-            for table in ("sessions", "personality_results"):
+            for table in ("sessions", "personality_results", "task_results"):
                 conn.execute(f"DELETE FROM {table} WHERE profile = ?", (profile_id,))
+            conn.execute("DELETE FROM ratings WHERE rater = ? OR target = ?", (profile_id, profile_id))
             conn.execute("DELETE FROM profiles WHERE id = ?", (profile_id,))
             if conn.execute("SELECT 1 FROM profiles WHERE active = 1").fetchone() is None:
                 first = conn.execute("SELECT id FROM profiles ORDER BY rowid LIMIT 1").fetchone()
@@ -323,14 +350,85 @@ class Sessions:
         if session["stage"] != "complete":
             session.update(stage="complete", index=self.n_scored - 1, token=None, completed_at=at or now())
 
-    def completed(self):
+    def completed(self, profile=None):
+        """Finished sittings of one profile, the active one by default, newest first."""
         with self.connect() as conn:
             rows = conn.execute(
                 "SELECT data FROM sessions WHERE manifest = ? AND profile = ? AND completed_at IS NOT NULL "
                 "ORDER BY completed_at DESC, rowid DESC",
-                (self.manifest, self.active_profile(conn)["id"]),
+                (self.manifest, profile or self.active_profile(conn)["id"]),
             ).fetchall()
         return [json.loads(row[0]) for row in rows]
+
+    # ---------- cognitive tests
+
+    def save_task(self, task, score, data, expected_profile=None):
+        with self.connect(write=True) as conn:
+            profile = self.writing_profile(conn, expected_profile)
+            conn.execute(
+                "INSERT INTO task_results (id, profile, task, completed_at, score, data) VALUES (?, ?, ?, ?, ?, ?)",
+                (secrets.token_urlsafe(12), profile, task, now(), score, json.dumps(data, allow_nan=False)),
+            )
+
+    def task_results(self, profile=None):
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT task, completed_at, score, json_extract(data, '$.summary') FROM task_results "
+                "WHERE profile = ? ORDER BY completed_at DESC, rowid DESC",
+                (profile or self.active_profile(conn)["id"],),
+            ).fetchall()
+        return [
+            {"task": row[0], "completed_at": row[1], "score": row[2], "summary": json.loads(row[3])} for row in rows
+        ]
+
+    # ---------- people
+
+    def set_sharing(self, sharing, expected_profile=None):
+        """What the active profile shows to the group. None leaves the group."""
+        with self.connect(write=True) as conn:
+            profile = self.writing_profile(conn, expected_profile)
+            conn.execute(
+                "UPDATE profiles SET sharing = ? WHERE id = ?", (json.dumps(sharing) if sharing else None, profile)
+            )
+
+    def friends(self):
+        with self.connect() as conn:
+            return [json.loads(row[0]) for row in conn.execute("SELECT card FROM friends ORDER BY rowid")]
+
+    def save_friend(self, card):
+        with self.connect(write=True) as conn:
+            if conn.execute("SELECT 1 FROM profiles WHERE id = ?", (card["id"],)).fetchone():
+                raise ApiError(409, "own_code", "That code belongs to a profile on this computer")
+            conn.execute(
+                "INSERT INTO friends (id, added_at, card) VALUES (?, ?, ?) "
+                "ON CONFLICT (id) DO UPDATE SET card = excluded.card",
+                (card["id"], now(), json.dumps(card, allow_nan=False)),
+            )
+
+    def delete_friend(self, friend_id):
+        with self.connect(write=True) as conn:
+            if not conn.execute("DELETE FROM friends WHERE id = ?", (friend_id,)).rowcount:
+                raise ApiError(404, "person_not_found", "That person is not in the group")
+            conn.execute("DELETE FROM ratings WHERE rater = ? OR target = ?", (friend_id, friend_id))
+
+    def save_rating(self, target, answers, rater=None, expected_profile=None):
+        """rater is (id, name) for a rating that came in as a code, else the active profile rates."""
+        with self.connect(write=True) as conn:
+            if rater is None:
+                self.writing_profile(conn, expected_profile)
+                active = self.active_profile(conn)
+                rater = (active["id"], active["name"])
+            if rater[0] == target:
+                raise ApiError(409, "self_rating", "You cannot rate yourself")
+            conn.execute(
+                "INSERT OR REPLACE INTO ratings (rater, target, rater_name, completed_at, answers) VALUES (?, ?, ?, ?, ?)",
+                (rater[0], target, rater[1], now(), json.dumps(answers)),
+            )
+
+    def ratings(self):
+        with self.connect() as conn:
+            rows = conn.execute("SELECT rater, target, rater_name, answers FROM ratings ORDER BY completed_at").fetchall()
+        return [{"rater": r[0], "target": r[1], "rater_name": r[2], "answers": json.loads(r[3])} for r in rows]
 
     def save_personality(self, result, expected_profile=None):
         result_id, completed = secrets.token_urlsafe(24), now()
@@ -352,12 +450,12 @@ class Sessions:
             raise ApiError(404, "personality_result_not_found", "Personality result not found")
         return self.decode_personality(row)
 
-    def personality_results(self):
+    def personality_results(self, profile=None):
         with self.connect() as conn:
             rows = conn.execute(
                 "SELECT id, completed_at, data FROM personality_results WHERE profile = ? "
                 "ORDER BY completed_at DESC, rowid DESC",
-                (self.active_profile(conn)["id"],),
+                (profile or self.active_profile(conn)["id"],),
             ).fetchall()
         return [self.decode_personality(row) for row in rows]
 

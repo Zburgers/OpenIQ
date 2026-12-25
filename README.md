@@ -1,12 +1,14 @@
 # OpenIQ
 
-**An open, local IQ-style reasoning test and personality profile that shows how it got every number.**
+**An open, local IQ-style reasoning test, personality test and set of cognitive tests, with leaderboards and match rates for you and your friends.**
 
-Take 24 matrix puzzles, get an estimated IQ with its range, and see which answers moved it. Then answer 120 statements for a personality profile. Everything runs and stays on your computer.
+Take 24 matrix puzzles and get an estimated IQ with its range and the reasons behind it. Answer 120 statements to get your type out of sixteen, what you are good at and who you fit with. Then compare with other people. Everything runs and stays on your computer.
 
-![Example result: the estimated IQ, a plain verdict, the 95% range and a table of IQ ranges](docs/images/result.png)
+| Estimated IQ | Personality type | Two people compared |
+|---|---|---|
+| ![Example result: the estimated IQ, a plain verdict, the 95% range and a table of IQ ranges](docs/images/result.png) | ![Example personality type with its strengths and weak points](docs/images/type.png) | ![Example comparison of two people with match rates for love, friendship and work](docs/images/compare.png) |
 
-*Example from the six-puzzle practice form.*
+*Examples with made-up answers.*
 
 > [!IMPORTANT]
 > The IQ here is an experimental estimate from one kind of puzzle. It is not a Full Scale IQ, it has not been normed on a general population, and it must not be used for clinical, educational or employment decisions.
@@ -29,26 +31,19 @@ Your browser opens at `http://127.0.0.1:8765/`. Press Ctrl+C in the terminal to 
 | `./openiq install` | Adds OpenIQ to your desktop menu (Linux). `./openiq uninstall` removes it |
 | `./openiq --dev` | Starts a six-puzzle copy for testing the app, with its own separate results |
 
-### The puzzles need one extra step
+The first start needs an internet connection. OpenIQ downloads its Python packages and the puzzle files (0.4 MB), checks the files against a pinned checksum, and builds the test. After that it works offline.
 
-The puzzles come from the [Open Matrices Item Bank](https://doi.org/10.3390/jintelligence10030041) (OMIB). **They are not in this repository, and OpenIQ cannot download them at the moment:** as of December 2026 the authors' [OSF project](https://osf.io/4km79/) asks for a sign-in.
-
-Without them, OpenIQ still starts and the personality profile works, but the reasoning test and extra tasks stay off. To turn the reasoning test on, get these four files from the authors, put them in `external/downloads/omib/`, and start OpenIQ again:
-
-- `Item Data.xlsx`
-- `Figural Matrices.zip`
-- `Construction Elements.zip`
-- `Web Version.zip`
-
-OpenIQ checks each file against a [pinned checksum](studies/002-omib-replication/UPSTREAM_MAP.md) and builds the test from them.
+The puzzles are the [Open Matrices Item Bank](https://doi.org/10.3390/jintelligence10030041) (OMIB) by Koch, Spinath, Greiff and Becker. OpenIQ hosts [an unchanged copy](https://github.com/Zburgers/OpenIQ/releases/tag/omib-files-1) under the GPLv3, the licence stated in their paper, because the original site now asks for a sign-in. **That download contains the answers, so do not open it if you plan to take the test.** Details are in the [notice](external/OMIB_NOTICE.md).
 
 ## What you get
 
 - **Estimated IQ** with a 95% range, a plain verdict, and a table of what each IQ range is called and how common it is.
 - **Why it came out that way:** your most costly miss and most valuable solve, results by kind of rule, near misses, pace, and the estimate after every answer.
-- **Personality:** five broad traits and 30 narrower ones, as percentiles against 339,977 adults who took the same questionnaire online.
-- **Extra tasks:** digit span, symbol match and rotation. Raw results only; they never change the IQ.
-- **Profiles:** add, switch and delete people. Each profile keeps its own tests, history and summary. There are no passwords.
+- **Personality:** your type out of sixteen, strengths, things to watch out for, how you are as a friend, partner and colleague, and which types fit you. Underneath are five broad traits and 30 narrower ones, as percentiles against 339,977 adults who took the same questionnaire online.
+- **Nine cognitive tests:** digit span, block span, two-back, reaction time, symbol match, colour words, trails, rotation and number series. Raw results, with your best kept.
+- **People:** leaderboards for IQ, every test and every trait. Match rates for love, friendship and work. Rate each other on 20 statements and see how others see you next to how you see yourself.
+- **Friends on other computers:** swap a short code by any messenger. There is no server and no account.
+- **Profiles and history:** one profile for each person on a computer, each with its own results. There are no passwords.
 - **Exports:** Markdown and JSON, or print the summary page.
 - **System page:** self-checks, versions, and a timeline of each sitting.
 
@@ -62,11 +57,15 @@ Take the reasoning test once, rested, and before looking at any answers. Later a
 
 The estimate tops out around 133. Time never changes the score.
 
+The types and match rates are lighter. Types are nicknames for trait scores, and match rates rest on weak evidence, because personality explains only a small part of how relationships go.
+
 [**docs/METHOD.md**](docs/METHOD.md) has the formulas, every assumption, what was checked, what failed, and what nobody knows yet.
 
 ## Privacy
 
-The app listens only on your own computer and has no account, tracking or upload. Results are in `data/private/sessions.sqlite3`, which git ignores. Deleting a profile erases its results from that file. On first start uv downloads the Python packages, and OpenIQ tries the puzzle download.
+The app listens only on your own computer and has no account, tracking or upload. Results are in `data/private/sessions.sqlite3`, which git ignores. Deleting a profile erases its results from that file.
+
+Nobody appears in the group until they join, and each person chooses whether to show their IQ and test scores. A code is a readable copy of what you chose to show, so send it only to people who may see that. Codes can be edited by whoever sends them, so the leaderboards run on trust.
 
 ## Research behind it
 
@@ -75,6 +74,8 @@ The app listens only on your own computer and has no account, tracking or upload
 | Puzzles and their difficulty | Koch, Spinath, Greiff & Becker (2022), [Open Matrices Item Bank](https://doi.org/10.3390/jintelligence10030041) |
 | Average IQ of comparable students | Uttl et al. (2024), [undergraduates](https://doi.org/10.14293/pr2199.000694.v2); [German engineering students](https://doi.org/10.1017/s0021932013000266) (2013) |
 | Personality questionnaire and comparison data | Johnson (2014), [IPIP-NEO-120](https://doi.org/10.1016/j.jrp.2014.05.003); [item and data sources](app/openiq_app/personality/SOURCES.md) |
+| Match rates | Malouff et al. (2010), [love](https://doi.org/10.1016/j.jrp.2009.09.004); Selfhout et al. (2010), [friendship](https://doi.org/10.1111/j.1467-6494.2010.00625.x); Bell (2007), [work](https://doi.org/10.1037/0021-9010.92.3.595) |
+| Being rated by others | Connelly & Ones (2010), [observer ratings](https://doi.org/10.1037/a0021212) |
 | Reference scoring software | Chalmers (2012), [mirt](https://doi.org/10.18637/jss.v048.i06) |
 | Second item bank, under study | Chierchia et al. (2019), [MaRs-IB](https://doi.org/10.1098/rsos.190232); Zorowitz et al. (2023), [its calibration](https://doi.org/10.3758/s13428-023-02067-8) |
 
@@ -97,7 +98,7 @@ The full list is in [`resources/SOURCES.md`](resources/SOURCES.md), with BibTeX 
 Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. Never post puzzles or answers in issues, screenshots or pull requests, because that spoils the test for others. Develop with `./openiq --dev`.
 
 ```sh
-make app-test                                                # server tests (needs the puzzle files)
+make app-test                                                # server tests
 node --test app/web/tests/*.test.js app/web/tasks/tests/*.test.js
 (cd psychometrics/openiq_scoring && uv run pytest)             # scoring tests
 ```
@@ -112,4 +113,4 @@ node --test app/web/tests/*.test.js app/web/tasks/tests/*.test.js
 
 ## License
 
-OpenIQ's own code is under the [MIT license](LICENSE). Papers, datasets and test items keep their own licenses, and the MIT license does not cover them. See [`resources/SOURCES.md`](resources/SOURCES.md) and [`external/README.md`](external/README.md). To cite OpenIQ, use [`CITATION.cff`](CITATION.cff).
+OpenIQ's own code and type descriptions are under the [MIT license](LICENSE). The puzzle files are under the GPLv3 and are kept separate. Papers, datasets and test items keep their own licenses, and the MIT license does not cover them. See [`resources/SOURCES.md`](resources/SOURCES.md) and [`external/README.md`](external/README.md). To cite OpenIQ, use [`CITATION.cff`](CITATION.cff).

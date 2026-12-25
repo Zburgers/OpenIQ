@@ -64,7 +64,7 @@ This registry tracks the resources OpenIQ intends to study, reproduce, or build 
 - Open full text: https://pmc.ncbi.nlm.nih.gov/articles/PMC9326670/
 - OSF resource: https://osf.io/4km79/
 - Reported contribution: 220 figural matrix items tested on N=2,572 medical-school applicants, with item properties including 2PL parameters, construction rules, vector graphics, templates, and example computer-based administration materials.
-- Paper states the item bank is available under GPLv3.
+- Paper states the item bank is available under GPLv3. OpenIQ hosts an unchanged copy under that licence since 26 December 2026: see `external/OMIB_NOTICE.md`.
 - Role in OpenIQ: **Study 002 independent replication/comparison source**. Do not average OMIB and MaRs theta values until a linking/equating design places them on a common scale.
 
 ---

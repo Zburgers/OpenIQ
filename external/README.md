@@ -25,3 +25,7 @@ external/
 ```
 
 Before moving any third-party file into tracked repository paths, update the resource registry with explicit redistribution permission and required attribution.
+
+## Hosted copy of OMIB
+
+The OMIB files are not in git. They are attached to the `omib-files-1` release with their own licence and notice, and downloaded into `external/downloads/omib/` on the first start. See [`OMIB_NOTICE.md`](OMIB_NOTICE.md).

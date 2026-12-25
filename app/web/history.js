@@ -2,10 +2,11 @@
 import { bandOf } from "./bands.js";
 import { overview } from "./data.js";
 import { h } from "./dom.js";
+import { taskById } from "./extra.js";
 import { page, plural, primaryLink, show, when } from "./ui.js";
 
-/** Both kinds of result as one list. */
-export function pastRows({ matrix, personality }) {
+/** Every kind of result as one list. */
+export function pastRows({ matrix, personality, tasks }) {
   return [
     ...matrix.map((m) => ({
       at: m.completed_at_ist, name: "Reasoning", path: `result/${encodeURIComponent(m.session_id)}`,
@@ -17,6 +18,10 @@ export function pastRows({ matrix, personality }) {
     ...personality.map((p) => ({
       at: p.completed_at_ist, name: "Personality", path: `personality/result/${encodeURIComponent(p.id)}`,
       text: p.domains.map((d) => `${d.name} ${Math.round(d.percentile)}`).join(", "),
+    })),
+    ...tasks.map((t) => ({
+      at: t.completed_at_ist, name: taskById(t.task)?.title ?? t.task, path: "tasks",
+      text: Object.entries(t.summary).map(([k, v]) => `${k}: ${v}`).join(". "),
     })),
   ].sort((a, b) => (a.at < b.at ? 1 : -1)); // same format and zone, so text order is time order
 }

@@ -68,6 +68,7 @@ export function show(node, { title, status = "", action = null, focus = false } 
   progress.textContent = status;
   barAction.replaceChildren(...(action ? [action] : []));
   nav.hidden = focus;
+  byId("foot").hidden = focus;
   if (focus) brand.removeAttribute("href");
   else brand.setAttribute("href", "#/");
   const here = location.hash || "#/";
@@ -120,7 +121,7 @@ export const link = (label, path, props = {}) => h("a", { class: "btn", href: `#
 export const primaryLink = (label, path) => link(label, path, { class: "btn btn-primary" });
 export const doi = (id) => h("a", { href: `https://doi.org/${id}`, rel: "noreferrer", target: "_blank" }, `doi:${id}`);
 
-export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 export const facts = (rows) => h("dl", { class: "facts" },
   rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v instanceof Node ? v : String(v ?? "not recorded"))]));
 export const details = (summary, ...children) =>

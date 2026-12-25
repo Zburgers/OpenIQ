@@ -96,7 +96,7 @@ export function run(container, { signal, seed } = {}) {
       };
       showDone(summary);
       return {
-        task_version: TASK_VERSION, seed: seedUsed, trials,
+        task_version: TASK_VERSION, seed: seedUsed, trials, score: summary.forward_span + summary.backward_span,
         summary: {
           'Longest forward length': summary.forward_span,
           'Longest backward length': summary.backward_span,

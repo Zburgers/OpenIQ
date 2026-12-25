@@ -5,11 +5,13 @@ import { runTask, tasks } from "./extra.js";
 import { history } from "./history.js";
 import { home } from "./home.js";
 import { intro, personalityResult, take } from "./personality.js";
+import { compare, people, personPage, rate } from "./people.js";
 import { profile } from "./profile.js";
 import { profiles } from "./profiles.js";
 import { result, review } from "./result.js";
 import { system } from "./system.js";
 import { stopScoring, testRun, testStart } from "./test.js";
+import { typePage, types } from "./types.js";
 import { beginRoute, guarded, onRender, page, primaryLink, show } from "./ui.js";
 
 const ROUTES = [
@@ -22,6 +24,12 @@ const ROUTES = [
   [/^personality\/take$/, take],
   [/^personality\/result\/([^/]+)$/, personalityResult],
   [/^history$/, history],
+  [/^people$/, people],
+  [/^people\/person\/([^/]+)$/, personPage],
+  [/^people\/compare\/([^/]+)\/([^/]+)$/, compare],
+  [/^people\/rate\/([^/]+)$/, rate],
+  [/^types$/, types],
+  [/^types\/([^/]+)$/, typePage],
   [/^profile$/, profile],
   [/^profiles$/, profiles],
   [/^system(?:\/([^/]+))?$/, system],

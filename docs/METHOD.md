@@ -48,6 +48,34 @@ A perfect score gives about 133. The range names (such as "High average") follow
 
 The questionnaire is the IPIP-NEO-120 ([Johnson, 2014](https://doi.org/10.1016/j.jrp.2014.05.003)), whose statements are in the public domain. Percentiles come from Johnson's public data: 339,977 complete adult records out of 619,150. Those people chose to take a test online, so they are a large group but not a representative one. OpenIQ makes no link between personality and IQ. See [`SOURCES.md`](../app/openiq_app/personality/SOURCES.md) and the [script that builds the tables](../scripts/build_personality_norms.py).
 
+## The sixteen types
+
+A type says which side of the middle (the 50th percentile) you fall on for four traits: extraversion, openness, agreeableness and conscientiousness. The fifth trait, neuroticism, only changes the "under stress" text. The share of people in each type is counted from the same 339,977 records.
+
+Splitting a scale in two throws information away. Two people just either side of the middle get different types and are nearly the same. OpenIQ names the neighbouring types when you are within 8 points of the middle, and always shows the traits. The names and descriptions are our own writing, based on what the traits mean. Nobody has tested them. They are not MBTI or 16Personalities types.
+
+## Match rates
+
+A match rate is a percentile: 70% means the pair fits better than 70 of 100 random pairs, from 999,993 pairs drawn from the same records. All parts use trait scores in standard deviations.
+
+| Rate | What goes in | Basis |
+|---|---|---|
+| Love | The pair's average emotional stability (0.22), agreeableness (0.15), conscientiousness (0.12), extraversion (0.06) and openness (0.03), and a token 0.02 for being alike | The weights are the correlations between a person's traits and their partner's satisfaction in 19 samples ([Malouff et al., 2010](https://doi.org/10.1016/j.jrp.2009.09.004)). Likeness adds little beyond that ([Dyrenforth et al., 2010](https://doi.org/10.1037/a0020385)) |
+| Friendship | Being alike in openness (0.4), extraversion (0.3) and agreeableness (0.3), plus average agreeableness (0.15) | Students tended to choose friends like themselves on these three ([Selfhout et al., 2010](https://doi.org/10.1111/j.1467-6494.2010.00625.x)). **The weights are our choice** |
+| Work | The lower agreeableness (0.4), and average conscientiousness (0.4) and openness (0.2) | These predicted team performance in field studies ([Bell, 2007](https://doi.org/10.1037/0021-9010.92.3.595)). **The weights are our choice** |
+
+A correlation of 0.22 is small. The rates rank pairs on weak evidence; they do not predict whether two people will get on. No couple, friends or team has been followed to test them.
+
+"Who fits" on a type page scores you against the average member of each type with the same formulas. The love list looks alike for most types, because calm, warm and organised partners go with satisfaction for nearly everybody.
+
+## Rating each other
+
+Raters answer 20 of the 120 statements, four for each trait, reworded for another person. Among the 339,977 records these short scores correlate 0.74 to 0.87 with the full trait scores. Ratings by others can add to what people say about themselves ([Connelly & Ones, 2010](https://doi.org/10.1037/a0021212)), but the percentiles here come from people rating themselves, so the two views are only roughly comparable.
+
+## Cognitive tests
+
+The nine short tests are our own versions of well-known tasks. They have no comparison group, so OpenIQ shows raw scores and nothing else. Screens, keyboards and touch add their own delays, so compare reaction times only on the same device. Number series are generated fresh each time and have not been calibrated.
+
 ## What was checked
 
 | Check | Result |

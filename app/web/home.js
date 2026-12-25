@@ -1,8 +1,9 @@
 // Home: the three steps, where each one stands, and past results.
+import { call } from "./api.js";
 import { bandOf } from "./bands.js";
 import { getReport, overview } from "./data.js";
 import { h } from "./dom.js";
-import { TASKS } from "./extra.js";
+import { TASKS, taskRecord } from "./extra.js";
 import { pastList, pastRows } from "./history.js";
 import { draftCount, standout } from "./personality.js";
 import { bandTable } from "./result.js";
@@ -20,7 +21,7 @@ function step(n, { title, blurb, state, headline, action }) {
 }
 
 export async function home(alive) {
-  const { meta, matrix, personality, saved, latestSid } = await overview();
+  const [{ meta, matrix, personality, tasks, saved, latestSid }, group] = await Promise.all([overview(), call("/people")]);
   const report = latestSid ? await getReport(latestSid) : null;
   if (!alive()) return;
 
@@ -29,12 +30,13 @@ export async function home(alive) {
   const answered = draftCount();
   const about = personality[0];
   const top = about && standout(about.domains);
-  const tasksDone = Object.keys(report?.experimental_tasks ?? {}).length;
+  const tasksDone = TASKS.filter((t) => taskRecord(tasks, t)).length;
+  const others = group.people.length;
   const allDone = latestSid && about && !running && !answered;
-  const first = !running && !latestSid && !about && !answered;
+  const first = !running && !latestSid && !about && !answered && !tasksDone;
   // One primary action: whatever comes next.
   const missing = !meta.n_scored; // the puzzle files are not installed
-  const next = !missing && (running || !latestSid) ? 1 : !about ? 2 : !missing && tasksDone < TASKS.length ? 3 : 0;
+  const next = !missing && (running || !latestSid) ? 1 : !about ? 2 : tasksDone < TASKS.length ? 3 : !group.me.listed ? 4 : 0;
   const act = (n, label, path) => (n === next ? primaryLink : link)(label, path);
 
   const steps = [
@@ -51,29 +53,36 @@ export async function home(alive) {
     }),
     step(2, {
       title: "Personality",
-      blurb: `${PERSONALITY_ITEMS} short statements about you. Gives five broad traits and what is under them.`,
+      blurb: `${PERSONALITY_ITEMS} short statements about you. Gives your type out of sixteen, five broad traits, and who you fit with.`,
       state: answered ? `In progress, ${answered} of ${PERSONALITY_ITEMS} answered` : about ? "Done" : "Not started",
-      headline: top && !answered && { words: true, value: top.name, text: `stands out most, ${top.text}` },
+      headline: top && !answered && (about.type
+        ? { words: true, value: about.type.name, text: about.type.traits.join(", ").toLowerCase() }
+        : { words: true, value: top.name, text: `stands out most, ${top.text}` }),
       action: answered ? act(2, "Resume", "personality/take")
         : about ? [link("See result", `personality/result/${encodeURIComponent(about.id)}`), link("Take again", "personality", { class: "btn btn-quiet" })]
           : act(2, "Start", "personality"),
     }),
     step(3, {
-      title: "Extra tasks",
-      blurb: `${TASKS.map((t) => t.title).join(", ")}. Raw results only, for interest.`,
-      state: !latestSid ? "Opens after the reasoning test" : tasksDone >= TASKS.length ? "Done"
-        : tasksDone ? `In progress, ${tasksDone} of ${TASKS.length} done` : "Not started",
-      action: latestSid && act(3, tasksDone ? "Open" : "Start", "tasks"),
+      title: "Cognitive tests",
+      blurb: `${TASKS.length} short tests of memory, speed, focus and reasoning. Raw results only.`,
+      state: tasksDone ? `${tasksDone} of ${TASKS.length} tried` : "Not started",
+      action: act(3, tasksDone ? "Open" : "Start", "tasks"),
+    }),
+    step(4, {
+      title: "People",
+      blurb: "Leaderboards, match rates, and what others think of you. Works across computers with a code.",
+      state: group.me.listed ? `${plural(others, "person", "people")} in the group` : "Not joined",
+      action: act(4, group.me.listed ? "Open" : "Have a look", "people"),
     }),
   ];
 
-  const past = pastRows({ matrix, personality });
+  const past = pastRows({ matrix, personality, tasks });
 
   show(sheet(
     h("div", { class: "hero" },
       h("h1", {}, first ? "See how you reason, and what you are like" : "Your steps"),
       h("p", { class: "lead" }, first
-        ? `Three steps, on this computer only. ${missing ? "Start with the personality questions." : "Start with the puzzles."} You can stop at any point and come back.`
+        ? `Four steps, on this computer only. ${missing ? "Start with the personality questions." : "Start with the puzzles."} You can stop at any point and come back.`
         : allDone ? "Both main steps are done. Your summary puts them on one page."
           : "Pick up where you left off. Everything stays on this computer."),
       allDone && h("div", {}, link("Open your summary", "profile"))),

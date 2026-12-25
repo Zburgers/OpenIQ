@@ -136,7 +136,7 @@ export function run(container, { signal, seed } = {}) {
       const summary = scoreSymbolTrials(trials);
       showDone(summary);
       return {
-        task_version: TASK_VERSION, seed: seedUsed, trials,
+        task_version: TASK_VERSION, seed: seedUsed, trials, score: summary.correct - summary.incorrect,
         summary: {
           'Trials answered': summary.attempted,
           Correct: summary.correct,

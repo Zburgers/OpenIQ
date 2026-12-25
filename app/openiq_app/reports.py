@@ -216,8 +216,9 @@ def markdown(report):
             lines.extend(f"    {line}" for line in json.dumps(report[key]["device"], indent=2).splitlines())
     lines.extend(["", "## Test information", "", "| θ | Information |", "|---:|---:|"])
     lines.extend(f"| {point['theta']:.2f} | {point['info']:.6f} |" for point in report["information"])
-    lines.extend(["", "## Optional tasks", ""])
-    lines.extend(f"    {line}" for line in json.dumps(report["experimental_tasks"], indent=2).splitlines())
+    if report["experimental_tasks"]:  # only in sittings from before v0.4
+        lines.extend(["", "## Optional tasks", ""])
+        lines.extend(f"    {line}" for line in json.dumps(report["experimental_tasks"], indent=2).splitlines())
     lines.extend(["", "## Limitations", ""])
     lines.extend(f"- {limitation}" for limitation in report["limitations"])
     return "\n".join(lines) + "\n"
