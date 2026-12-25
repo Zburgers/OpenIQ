@@ -201,7 +201,12 @@ a { color: var(--accent); }
 .hero > .hero-title { display: grid; gap: 4px; max-width: none; font-size: 1.25rem; }
 .hero-number { font: 600 7.5rem/.95 var(--serif); font-variant-numeric: lining-nums; letter-spacing: -.02em; margin-left: -.05em; }
 .hero-range { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.verdict { font: 600 2.4rem/1.1 var(--serif); }
 .ruler { max-width: 760px; }
+.band-table { max-width: 760px; font-variant-numeric: tabular-nums; }
+.band-table .mine > * { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.band-table tbody :is(th, td):first-child { padding-left: 12px; }
+.band-table thead th:first-child { padding-left: 12px; }
 .sub { display: block; font: 400 .9rem/1.4 var(--sans); color: var(--muted); }
 .remark { border-left: 3px solid var(--accent); padding-left: 16px; }
 .loading { padding: 48px 24px; text-align: center; }

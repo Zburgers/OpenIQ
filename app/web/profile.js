@@ -1,4 +1,5 @@
 // One page with everything done so far. Prints on paper and downloads as JSON or Markdown.
+import { bandOf, bandSpread } from "./bands.js";
 import { getPersonality, getReport, overview } from "./data.js";
 import { button, h } from "./dom.js";
 import { domainRow } from "./personality.js";
@@ -53,7 +54,7 @@ function markdown({ reasoning, personality }) {
     const { iq, insights, descriptive: d } = reasoning;
     out.push("## Reasoning", "");
     if (iq) {
-      out.push(`**${IQ_NAME}: ${iq.estimate}** (95% range ${range(iq.range95)})`, "", IQ_CAVEAT, "");
+      out.push(`**${IQ_NAME}: ${iq.estimate}** (95% range ${range(iq.range95)})`, "", `${bandOf(iq.estimate).verdict} ${bandOf(iq.estimate).name}. ${bandSpread(iq.range95)}`, "", IQ_CAVEAT, "");
       if (limitNote(iq)) out.push(limitNote(iq), "");
     } else out.push(noEstimate(reasoning), "");
     if (insights) {

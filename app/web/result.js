@@ -1,5 +1,6 @@
 // The reasoning result: the number, the reasons, and the working.
 import { call, sessionPath } from "./api.js";
+import { BANDS, bandOf, bandSpread, bandsIn } from "./bands.js";
 import { countBar, fmt, informationChart, intervalChart, iqRuler, settlingChart } from "./charts.js";
 import { getReport } from "./data.js";
 import { button, h } from "./dom.js";
@@ -28,12 +29,28 @@ export function iqMeaning(iq) {
   return `If the assumptions hold, about ${share(iq.percentile)} in 100 people would score lower than this. Your answers also fit anything from ${lo} to ${hi} in 100.`;
 }
 
+/** Every IQ range, with the one the estimate falls in and the ones the 95% range touches. */
+export function bandTable(iq) {
+  const mine = iq && bandOf(iq.estimate);
+  const touched = iq ? bandsIn(iq.range95) : [];
+  return table("IQ ranges and what they are called", ["IQ", "Range", "People in it", iq && "You"].filter(Boolean), BANDS.map((b) =>
+    h("tr", { class: b === mine ? "mine" : undefined },
+      h("th", { scope: "row" }, b.scale),
+      h("td", {}, b.name),
+      h("td", {}, b.share),
+      iq && h("td", {}, b === mine ? "You are here" : touched.includes(b) ? "Possible" : ""))), { class: "band-table" });
+}
+
 export function iqHero(iq) {
+  const band = bandOf(iq.estimate);
   return [
     h("h1", { class: "hero-title" },
       h("span", {}, IQ_NAME), h("strong", { class: "hero-number" }, String(iq.estimate))),
-    h("p", { class: "hero-range" }, "95% range ", h("strong", {}, range(iq.range95))),
+    h("p", { class: "verdict" }, band.verdict),
+    h("p", { class: "hero-range" }, h("strong", {}, band.name), `. ${band.line}`),
+    h("p", { class: "hero-range" }, "95% range ", h("strong", {}, range(iq.range95)), `. ${bandSpread(iq.range95)}`),
     iqRuler(iq),
+    bandTable(iq),
     h("p", { class: "lead" }, iqMeaning(iq)),
     limitNote(iq) && h("p", { class: "remark" }, limitNote(iq)),
     h("p", {}, IQ_CAVEAT),

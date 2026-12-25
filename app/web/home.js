@@ -1,8 +1,10 @@
 // Home: the three steps, where each one stands, and past results.
+import { bandOf } from "./bands.js";
 import { getReport, overview } from "./data.js";
 import { h } from "./dom.js";
 import { TASKS } from "./extra.js";
 import { draftCount, standout } from "./personality.js";
+import { bandTable } from "./result.js";
 import { details, link, plural, primaryLink, section, sheet, show, when } from "./ui.js";
 
 const PERSONALITY_ITEMS = 120;
@@ -39,7 +41,7 @@ export async function home(alive) {
       blurb: `${meta.n_scored} matrix puzzles, no time limit. Gives an estimated IQ with its range.`,
       state: running ? `In progress, at ${running.stage === "practice" ? "practice item" : "item"} ${running.position} of ${running.total}`
         : latestSid ? "Done" : "Not started",
-      headline: latestSid && !running && iq && { value: String(iq.estimate), text: `estimated IQ, range ${iq.range95[0]} to ${iq.range95[1]}` },
+      headline: latestSid && !running && iq && { value: String(iq.estimate), text: `${bandOf(iq.estimate).name}. Estimated IQ, range ${iq.range95[0]} to ${iq.range95[1]}` },
       action: running ? act(1, "Resume", "test/run")
         : latestSid ? [link("See result", `result/${encodeURIComponent(latestSid)}`), link("Take again", "test", { class: "btn btn-quiet" })]
           : act(1, "Start the reasoning test", "test"),
@@ -86,6 +88,7 @@ export async function home(alive) {
           : "Pick up where you left off. Everything stays on this computer."),
       allDone && h("div", {}, link("Open your profile", "profile"))),
     h("ol", { class: "steps" }, steps),
+    details("What the IQ numbers mean", bandTable(), h("p", { class: "small muted" }, "100 is the middle. This test tops out around 133.")),
     past.length > 0 && section("Past results", pastList(past.slice(0, PAST_SHOWN)),
       past.length > PAST_SHOWN && details(`${past.length - PAST_SHOWN} older`, pastList(past.slice(PAST_SHOWN)))),
     meta.form_id === "dev" && h("p", { class: "muted small" }, `Development form, ${plural(meta.n_scored, "item")}. Results are only for checking the app.`),
