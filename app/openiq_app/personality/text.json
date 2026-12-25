@@ -1,0 +1,212 @@
+{
+  "N": {
+    "name": "Emotional sensitivity (Neuroticism)",
+    "low": "You tend to stay steady under stress, though early signs of trouble may feel less urgent.",
+    "middle": "You tend to stay steady through some pressures and react more strongly when the stakes feel personal.",
+    "high": "You may notice stress and emotional shifts quickly, which can help you respond early and can also be tiring."
+  },
+  "E": {
+    "name": "Extraversion",
+    "low": "You may recharge in quieter settings and focus well alone, though new social connections may take longer to form.",
+    "middle": "You may enjoy social time and time alone, with the balance depending on the people and the setting.",
+    "high": "You may gain energy from people and activity, though a busy social pace can leave less room for quiet or reflection."
+  },
+  "O": {
+    "name": "Openness",
+    "low": "You may get a lot out of familiar, practical approaches, though you may pass over unfamiliar ideas worth exploring.",
+    "middle": "You may explore some new ideas and experiences while keeping familiar approaches that work for you.",
+    "high": "You may enjoy exploring ideas and experiences, though it can take effort to choose among many possibilities."
+  },
+  "A": {
+    "name": "Agreeableness",
+    "low": "You may defend your position readily and spot weak arguments, though direct disagreement can strain rapport.",
+    "middle": "You may accommodate others in some situations and push back when an issue matters to you.",
+    "high": "You may make it easier for people to cooperate, though keeping the peace can make it harder to voice your own needs."
+  },
+  "C": {
+    "name": "Conscientiousness",
+    "low": "You may adapt quickly when plans change, though keeping track of routine commitments can take extra effort.",
+    "middle": "You may organize work that needs it and take a looser approach when the details matter less.",
+    "high": "You may follow through reliably and plan ahead, though changes or unfinished work can be harder to let go."
+  },
+  "N1": {
+    "name": "Anxiety",
+    "low": "You tend to worry less, which can help you act calmly, though you may spend less time anticipating problems.",
+    "middle": "You may worry when a problem feels plausible and settle more easily when it feels manageable.",
+    "high": "You may anticipate what could go wrong and prepare early, though worries can linger after you have done what you can."
+  },
+  "N2": {
+    "name": "Anger",
+    "low": "You may stay patient when frustrated, though it can take longer to speak up about a problem.",
+    "middle": "You may shrug off some frustrations and feel irritation sooner when a boundary matters to you.",
+    "high": "You may quickly notice when something feels unfair or obstructive, though irritation can make it harder to respond as you intend."
+  },
+  "N3": {
+    "name": "Low mood",
+    "low": "You tend to report fewer moments of low mood, which can make setbacks easier to move past, though you may spend less time reflecting on them.",
+    "middle": "You may feel down in some circumstances and more at ease in others.",
+    "high": "You tend to report low mood more often. You may notice disappointment quickly, though it can take more energy to move through it."
+  },
+  "N4": {
+    "name": "Self-consciousness",
+    "low": "You may feel comfortable when others notice you, though you may give less thought to how you come across.",
+    "middle": "You may feel at ease with familiar people and more aware of how you come across in unfamiliar settings.",
+    "high": "You may pick up on how others respond to you, though worrying about their attention can make it harder to speak freely."
+  },
+  "N5": {
+    "name": "Immoderation",
+    "low": "You may resist immediate temptations readily, though it can be harder to make room for spontaneous pleasures.",
+    "middle": "You may indulge some urges and find others easy to put aside.",
+    "high": "You may enjoy immediate pleasures readily, though it can take effort to pause when an urge conflicts with a plan."
+  },
+  "N6": {
+    "name": "Vulnerability",
+    "low": "You may think clearly under pressure, though you may be slower to reach for support when it would help.",
+    "middle": "You may manage some pressure on your own and feel the need for support when demands pile up.",
+    "high": "You may recognize quickly when demands are piling up, which can prompt you to seek support, though it can be harder to decide what to do first."
+  },
+  "E1": {
+    "name": "Friendliness",
+    "low": "You may give others space and open up gradually, though people may take longer to know that you welcome them.",
+    "middle": "You may warm up quickly with some people and take more time with others.",
+    "high": "You may help new people feel at ease, though frequent social overtures can use time and energy you intended to keep for yourself."
+  },
+  "E2": {
+    "name": "Gregariousness",
+    "low": "You may enjoy time alone or in small groups, though larger gatherings can offer connections you might miss.",
+    "middle": "You may enjoy a crowd sometimes and prefer smaller company at other times.",
+    "high": "You may feel energized in company and enjoy gatherings, though time alone can feel unstimulating."
+  },
+  "E3": {
+    "name": "Assertiveness",
+    "low": "You may leave room for others to lead, though your own views may get less attention.",
+    "middle": "You may speak up when you have something to add and let others lead when they have more to offer.",
+    "high": "You may help groups decide and get moving, though quieter voices can be easy to overlook."
+  },
+  "E4": {
+    "name": "Activity Level",
+    "low": "You may keep a pace that gives you room to focus or recover, though very busy days may feel draining.",
+    "middle": "You may keep busy when there is a good reason and slow down when you have room to do so.",
+    "high": "You may get energy from a full day, though a fast pace can make it harder to rest."
+  },
+  "E5": {
+    "name": "Excitement-seeking",
+    "low": "You may enjoy calm surroundings and avoid needless risks, though intense experiences may have less appeal even when they are safe.",
+    "middle": "You may enjoy the occasional thrill and prefer a calmer pace at other times.",
+    "high": "You may enjoy stimulating experiences and readily join in, though routine can feel dull and some thrills carry risks."
+  },
+  "E6": {
+    "name": "Cheerfulness",
+    "low": "You may be even-tempered and less inclined to put a positive spin on events, though some moments may feel less buoyant.",
+    "middle": "You may feel and express enthusiasm in some settings and react more quietly in others.",
+    "high": "You may find enjoyment readily and share it with others, though upbeat energy can be harder to match when people need a quieter response."
+  },
+  "O1": {
+    "name": "Imagination",
+    "low": "You may prefer concrete possibilities and keep discussion grounded, though imagined alternatives may come less readily.",
+    "middle": "You may enjoy imagining some possibilities and prefer concrete plans in other situations.",
+    "high": "You may picture possibilities easily, though staying focused on immediate details can take effort."
+  },
+  "O2": {
+    "name": "Artistic Interests",
+    "low": "You may put more attention into other interests, though you may pass by art or beauty that you could enjoy given time.",
+    "middle": "You may be drawn to some forms of art or beauty and feel less engaged by others.",
+    "high": "You may find a lot to enjoy in art and beauty, though seeking it out can compete with other priorities."
+  },
+  "O3": {
+    "name": "Emotionality",
+    "low": "You may find it easy to set feelings aside and focus on a task, though that can make it harder to name what you feel.",
+    "middle": "You may pay close attention to feelings in some situations and focus more on practical concerns in others.",
+    "high": "You may notice and name your feelings readily, though attending to them closely can make it harder to shift your attention."
+  },
+  "O4": {
+    "name": "Adventurousness",
+    "low": "You may get good results from reliable routines, though you may overlook unfamiliar options that would suit you.",
+    "middle": "You may try new experiences when they appeal to you and keep routines you find useful.",
+    "high": "You may discover things you enjoy by trying new experiences, though changing things often can take time or disrupt useful routines."
+  },
+  "O5": {
+    "name": "Intellect",
+    "low": "You may prefer ideas with immediate practical use, though abstract discussions can hold possibilities you may miss.",
+    "middle": "You may enjoy some abstract ideas and prefer to work from concrete examples with others.",
+    "high": "You may enjoy exploring complex ideas, though a long discussion can carry you past the point where you have enough to act."
+  },
+  "O6": {
+    "name": "Liberalism",
+    "low": "You may find continuity in established rules and customs, though it can take longer to reconsider rules that no longer help.",
+    "middle": "You may question some conventions and keep others that seem useful or meaningful.",
+    "high": "You may readily reconsider conventions, though repeated debate can create friction around rules others find useful."
+  },
+  "A1": {
+    "name": "Trust",
+    "low": "You may check claims and commitments before relying on them, though others may take longer to feel trusted.",
+    "middle": "You may take people at their word in some situations and look for more evidence when the stakes are higher.",
+    "high": "You may build rapport quickly by giving people the benefit of the doubt, though you may miss reasons to verify a claim."
+  },
+  "A2": {
+    "name": "Morality",
+    "low": "You may be comfortable holding back sensitive information or using tact, though others may find it harder to know where you stand.",
+    "middle": "You may be frank in some situations and use discretion when an issue is sensitive.",
+    "high": "You may prefer to be straightforward, which can help people know where they stand, though your candor can be hard to hear."
+  },
+  "A3": {
+    "name": "Altruism",
+    "low": "You may protect time for your own commitments, though people may need to ask directly when they could use your help.",
+    "middle": "You may help readily in some situations and set limits when you have other commitments.",
+    "high": "You may notice useful ways to help, though taking on too much can leave you with less time for your own commitments."
+  },
+  "A4": {
+    "name": "Cooperation",
+    "low": "You may be willing to challenge proposals and hold your ground, though a prolonged dispute can make agreement harder.",
+    "middle": "You may give ground on some issues and stick to your position on others.",
+    "high": "You may find compromises that keep work moving, though you may give up more than you intended to bring a dispute to an end."
+  },
+  "A5": {
+    "name": "Modesty",
+    "low": "You may be comfortable making your contributions visible, though talking about them often can leave less room for others to be heard.",
+    "middle": "You may talk about your strengths when relevant and keep the focus on others at other times.",
+    "high": "You may share credit readily and avoid drawing attention to yourself, though people may overlook your contribution."
+  },
+  "A6": {
+    "name": "Sympathy",
+    "low": "You may stay focused on practical trade-offs when others are upset, though they may want more acknowledgment of their feelings.",
+    "middle": "You may weigh how people feel alongside practical concerns, with the balance changing by situation.",
+    "high": "You may notice others' distress and give it weight, though carrying their concerns can make hard decisions more draining."
+  },
+  "C1": {
+    "name": "Self-efficacy",
+    "low": "You may ask for guidance early, though doubting your ability can make it harder to start work you could handle.",
+    "middle": "You may feel capable with familiar demands and want more support with unfamiliar ones.",
+    "high": "You may start demanding tasks with confidence, though you may sometimes underestimate how much help a task will take."
+  },
+  "C2": {
+    "name": "Orderliness",
+    "low": "You may work comfortably with loose arrangements, though finding things or coordinating with others can take more effort.",
+    "middle": "You may keep some parts of your life organized and feel comfortable leaving others less structured.",
+    "high": "You may find it easier to keep track of details when everything has a place, though maintaining order can take time and make interruptions frustrating."
+  },
+  "C3": {
+    "name": "Dutifulness",
+    "low": "You may adjust commitments to fit changing priorities, though others may find it harder to predict what you will follow through on.",
+    "middle": "You may keep commitments you consider important and revisit obligations when circumstances change.",
+    "high": "You may take commitments seriously and help others plan around you, though it can be hard to step back from an obligation you have outgrown."
+  },
+  "C4": {
+    "name": "Achievement-striving",
+    "low": "You may be able to enjoy work without constantly raising the bar, though some long-term goals may receive less effort.",
+    "middle": "You may work hard at some goals and be comfortable with a simpler outcome on others.",
+    "high": "You may put sustained effort into goals you value, though a push for better results can leave less space for rest."
+  },
+  "C5": {
+    "name": "Self-discipline",
+    "low": "You may switch tasks readily when something more engaging comes up, though tedious work can be harder to finish.",
+    "middle": "You may persist with some tedious tasks and need reminders or breaks to finish others.",
+    "high": "You may finish work even when enthusiasm fades, though it can be harder to stop and reconsider a task that has lost its value."
+  },
+  "C6": {
+    "name": "Cautiousness",
+    "low": "You may act quickly while an opportunity is available, though some choices may benefit from more thought.",
+    "middle": "You may act quickly on everyday choices and deliberate longer when the stakes are higher.",
+    "high": "You may spot consequences before committing, though deliberating can slow decisions that would be easy to reverse."
+  }
+}

@@ -1,0 +1,192 @@
+#!/bin/sh
+# OpenIQ standalone launcher. Runs from any directory, including via a symlink.
+# Usage: openiq [--dev] | openiq install | openiq uninstall
+set -eu
+
+# A desktop-menu start does not read the shell profile, where uv is often added.
+PATH="$PATH:$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin"
+export PATH
+
+SELF="$0"
+case "$SELF" in
+  */*) ;;
+  *) SELF="./$SELF" ;;
+esac
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in
+    /*) SELF="$LINK" ;;
+    *) SELF="$(dirname "$SELF")/$LINK" ;;
+  esac
+done
+ROOT=$(cd "$(dirname "$SELF")" && pwd)
+
+PORT=${OPENIQ_PORT:-8765}
+FORM_ARG=${OPENIQ_FORM:-gf-omib-v0.1}
+
+DESKTOP_FILE_DIR=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+DESKTOP_FILE="$DESKTOP_FILE_DIR/openiq.desktop"
+
+usage() {
+  echo "Usage: openiq [--dev] | openiq install | openiq uninstall" >&2
+  echo "  (no args)   fetch inputs, build forms, serve and open the browser" >&2
+  echo "  --dev       serve the development form instead of the sealed form" >&2
+  echo "  install     add OpenIQ to the desktop menu for the current user" >&2
+  echo "  uninstall   remove the desktop menu entry" >&2
+  exit 2
+}
+
+# Prints the running server's form_id, or fails when OpenIQ is not answering.
+running_form() {
+  python3 - "$PORT" 2>/dev/null <<'EOF'
+import json
+import sys
+import urllib.request
+try:
+    with urllib.request.urlopen(
+        "http://127.0.0.1:%s/api/meta" % sys.argv[1], timeout=3
+    ) as response:
+        print(json.load(response).get("form_id", ""))
+except Exception:
+    sys.exit(1)
+EOF
+}
+
+port_taken() {
+  python3 - "$PORT" 2>/dev/null <<'EOF'
+import socket
+import sys
+sock = socket.socket()
+try:
+    sock.connect(("127.0.0.1", int(sys.argv[1])))
+except OSError:
+    sys.exit(1)
+EOF
+}
+
+open_browser() {
+  URL="http://127.0.0.1:$PORT/"
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$URL" >/dev/null 2>&1 || true
+  elif command -v open >/dev/null 2>&1; then
+    open "$URL" >/dev/null 2>&1 || true
+  else
+    echo "Open $URL in your browser."
+  fi
+}
+
+do_install() {
+  mkdir -p "$DESKTOP_FILE_DIR"
+  cat >"$DESKTOP_FILE" <<EOF
+[Desktop Entry]
+Type=Application
+Name=OpenIQ
+Comment=Local matrix-reasoning assessment
+Exec="$ROOT/openiq"
+Icon="$ROOT/scripts/openiq.svg"
+Terminal=true
+Categories=Science;Education;
+StartupNotify=false
+EOF
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$DESKTOP_FILE_DIR" >/dev/null 2>&1 || true
+  fi
+  echo "Installed $DESKTOP_FILE"
+  echo "Closing the terminal window stops the server."
+}
+
+do_uninstall() {
+  if [ -f "$DESKTOP_FILE" ]; then
+    rm -f "$DESKTOP_FILE"
+    echo "Removed $DESKTOP_FILE"
+  else
+    echo "Nothing to remove: $DESKTOP_FILE does not exist"
+  fi
+}
+
+MODE=serve
+for ARG in "$@"; do
+  case "$ARG" in
+    --dev) FORM_ARG=dev ;;
+    install) MODE=install ;;
+    uninstall) MODE=uninstall ;;
+    -h|--help) usage ;;
+    *) usage ;;
+  esac
+done
+
+if [ "$MODE" = install ]; then
+  do_install
+  exit 0
+fi
+if [ "$MODE" = uninstall ]; then
+  do_uninstall
+  exit 0
+fi
+
+if [ "$FORM_ARG" = dev ]; then
+  OPENIQ_FORM=dev
+else
+  OPENIQ_FORM=gf-omib-v0.1
+fi
+export OPENIQ_FORM OPENIQ_PORT
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "openiq needs 'uv' on PATH (https://docs.astral.sh/uv/)." >&2
+  exit 1
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "openiq needs 'python3' on PATH." >&2
+  exit 1
+fi
+
+FORM_ID=$(running_form) || FORM_ID=""
+if [ -n "$FORM_ID" ] && [ "$FORM_ID" != "$OPENIQ_FORM" ]; then
+  echo "OpenIQ is already running on port $PORT with another form ($FORM_ID)." >&2
+  echo "Stop it first, or set OPENIQ_PORT to a free port." >&2
+  exit 1
+fi
+if [ -n "$FORM_ID" ]; then
+  echo "OpenIQ is already running on port $PORT. Opening the browser."
+  open_browser
+  exit 0
+fi
+if port_taken; then
+  echo "Port $PORT is taken by something that is not OpenIQ." >&2
+  echo "Set OPENIQ_PORT to a free port and try again." >&2
+  exit 1
+fi
+
+cd "$ROOT"
+# shellcheck disable=SC2086
+# Not in the background and not timed: a first run installs packages.
+uv run --no-project --with-editable ./app openiq-app prepare
+
+uv run --no-project --with-editable ./app openiq-app serve &
+SERVER=$!
+trap 'kill $SERVER 2>/dev/null; wait $SERVER 2>/dev/null; exit 130' INT TERM HUP
+
+READY=""
+i=0
+while [ "$i" -lt 60 ]; do
+  if FORM_ID=$(running_form) && [ -n "$FORM_ID" ]; then
+    READY=1
+    break
+  fi
+  if ! kill -0 $SERVER 2>/dev/null; then
+    echo "The server stopped before it was ready. See the output above." >&2
+    exit 1
+  fi
+  sleep 0.5
+  i=$((i + 1))
+done
+if [ -z "$READY" ]; then
+  echo "The server did not answer on port $PORT in time." >&2
+  kill $SERVER 2>/dev/null || true
+  exit 1
+fi
+
+echo "OpenIQ is running at http://127.0.0.1:$PORT/ (form: $FORM_ID)."
+echo "Press Ctrl+C to stop it."
+open_browser
+wait $SERVER

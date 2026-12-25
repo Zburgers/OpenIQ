@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>OpenIQ</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a id="brand" class="bar-name" href="#/">OpenIQ</a>
+  <span id="progress" class="bar-progress"></span>
+  <div class="bar-end">
+    <nav id="nav" aria-label="Main">
+      <a href="#/">Home</a>
+      <a href="#/profile">Profile</a>
+      <a href="#/system">System</a>
+    </nav>
+    <span id="bar-action"></span>
+  </div>
+</header>
+<main id="app"><p class="muted loading">Loading</p></main>
+<div id="live" class="sr-only" role="status"></div>
+<noscript><p>OpenIQ needs JavaScript.</p></noscript>
+</body>
+</html>

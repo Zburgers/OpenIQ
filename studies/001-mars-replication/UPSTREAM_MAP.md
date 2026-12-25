@@ -39,4 +39,4 @@ The calibration model family includes 1PL, generalized 1PL, and 3PL variants wit
 
 ## Status
 
-The upstream tree and notebook/script structure are mapped. No calibration or validation model was executed by this bootstrap, so no Study 001 numerical reproduction is claimed. `run.sh` deliberately reports `PLANNED_NOT_EXECUTED` until the command-level plan has been run in a pinned Python/CmdStan environment.
+The feasible inputs, published-parameter calculations, and independent mirt cross-check are recorded in [RESULTS.md](RESULTS.md). The calibration and validation Stan fits remain pending.
