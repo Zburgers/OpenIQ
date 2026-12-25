@@ -12,6 +12,8 @@ WEB = ROOT / "app" / "web"
 
 SEALED = "gf-omib-v0.1"
 DEV = "dev"
+# Served when the puzzle files are missing: everything except the reasoning test works.
+NO_PUZZLES = "none"
 FORM_VERSION = "0.1"
 MODEL_ID = "omib-2pl"
 MODEL_VERSION = "2022-2pl-logistic-n01-v1"

@@ -5,7 +5,7 @@ import json
 import os
 import sys
 
-from .config import DEV, FORMS, SEALED
+from .config import DEV, FORMS, NO_PUZZLES, SEALED
 from .fetch import FetchError, fetch_all
 from .forms import BuildError, build_forms
 
@@ -47,7 +47,11 @@ def main():
     if args.command == "prepare":
         try:
             ensure_forms(form_id)
-        except (BuildError, FetchError) as exc:
+        except FetchError as exc:
+            if form_id == DEV:
+                parser.exit(1, f"{exc}\n")
+            print(f"{exc}\nStarting without the reasoning test and extra tasks. The personality profile works.", file=sys.stderr)
+        except BuildError as exc:
             parser.exit(1, f"{exc}\n")
         except Exception:
             parser.exit(1, "Could not build forms from the verified local inputs\n")
@@ -65,7 +69,12 @@ def main():
     from .api import create_app
 
     try:
-        ensure_forms(form_id)
+        try:
+            ensure_forms(form_id)
+        except FetchError:
+            if form_id == DEV:
+                raise
+            form_id = NO_PUZZLES
         app = create_app(form_id=form_id, port=port)
     except (BuildError, FetchError) as exc:
         parser.exit(1, f"{exc}\n")

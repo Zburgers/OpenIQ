@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: If you use OpenIQ, please cite it, and cite the item bank and questionnaire it relies on.
+title: "OpenIQ: an open, local reasoning test and personality profile"
+type: software
+authors:
+  - name: OpenIQ contributors
+version: 0.3.0
+date-released: 2026-12-26
+license: MIT
+repository-code: https://github.com/Zburgers/OpenIQ
+references:
+  - type: article
+    title: Development and Validation of the Open Matrices Item Bank
+    authors:
+      - {family-names: Koch, given-names: Marco}
+      - {family-names: Spinath, given-names: Frank M.}
+      - {family-names: Greiff, given-names: Samuel}
+      - {family-names: Becker, given-names: Nicolas}
+    journal: Journal of Intelligence
+    year: 2022
+    volume: 10
+    issue: 3
+    start: 41
+    doi: 10.3390/jintelligence10030041
+  - type: article
+    title: Measuring thirty facets of the Five Factor Model with a 120-item public domain inventory
+    authors:
+      - {family-names: Johnson, given-names: John A.}
+    journal: Journal of Research in Personality
+    year: 2014
+    volume: 51
+    start: 78
+    end: 89
+    doi: 10.1016/j.jrp.2014.05.003

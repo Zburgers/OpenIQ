@@ -13,10 +13,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from openiq_scoring import ItemParams, ScoreResult, score
-from pydantic import BaseModel, Field, JsonValue, StrictBool
+from pydantic import BaseModel, Field, JsonValue, StrictBool, StringConstraints
 from starlette.exceptions import HTTPException
 
-from .config import DEV, FORMS, PRIVATE, SEALED, WEB
+from .config import DEV, FORMS, NO_PUZZLES, PRIVATE, SEALED, WEB
 from .forms import load_features, load_form
 from .iq import VERSION as IQ_VERSION
 from .reports import at_ist, form_params, make_report, markdown, score_session, session_iq
@@ -38,6 +38,11 @@ class Device(BaseModel):
 class Start(BaseModel):
     consent: StrictBool
     device: Device
+    profile_id: Token | None = None
+
+
+class NewProfile(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40, pattern=r"^[^\x00-\x1f\x7f]+$")]
 
 
 class Answer(BaseModel):
@@ -73,6 +78,7 @@ def finite_json(value):
 class PersonalityAnswers(BaseModel):
     answers: dict[str, Annotated[int, Field(strict=True, ge=1, le=5)]]
     duration_ms: Annotated[int, Field(strict=True, ge=0)]
+    profile_id: Token | None = None
 
 
 def personality_module():
@@ -85,10 +91,18 @@ def personality_module():
 
 
 def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms_dir=FORMS, log_path=None):
-    form = load_form(form_id, forms_dir)
-    form["features"] = load_features(forms_dir)
+    has_puzzles = form_id != NO_PUZZLES
+    if has_puzzles:
+        form = load_form(form_id, forms_dir)
+        form["features"] = load_features(forms_dir)
+        elements = json.loads((forms_dir / "elements.json").read_bytes())
+    else:
+        form = {
+            "form": {"form_id": NO_PUZZLES, "form_version": NO_PUZZLES, "manifest_hash": NO_PUZZLES, "item_ids": []},
+            "model": {"model_version": NO_PUZZLES}, "practice": [], "scored": [], "features": {},
+        }
+        elements = []
     log_path = log_path if log_path is not None else PRIVATE / "logs" / "app.jsonl"
-    elements = json.loads((forms_dir / "elements.json").read_bytes())
     if database is None:
         database = PRIVATE / ("sessions-dev.sqlite3" if form_id == DEV else "sessions.sqlite3")
     sessions = Sessions(database, form)
@@ -160,13 +174,36 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
             "n_scored": sessions.n_scored,
             "completed_sessions": sessions.count(),
             "open_session": sessions.open_state(),
+            "profile": sessions.profile(),
         }
+
+    @app.get("/api/profiles")
+    def profiles():
+        return [
+            {**{key: value for key, value in row.items() if key != "created_at"},
+             "created_at_ist": at_ist(row["created_at"])}
+            for row in sessions.profiles()
+        ]
+
+    @app.post("/api/profiles")
+    def add_profile(body: NewProfile):
+        return sessions.add_profile(body.name)
+
+    @app.post("/api/profiles/{profile_id}/switch")
+    def switch_profile(profile_id: str):
+        return sessions.switch_profile(profile_id)
+
+    @app.delete("/api/profiles/{profile_id}")
+    def delete_profile(profile_id: str):
+        return sessions.delete_profile(profile_id)
 
     @app.post("/api/sessions")
     def start(body: Start):
+        if not has_puzzles:
+            raise ApiError(503, "puzzles_missing", "The puzzle files are not installed")
         if not body.consent:
             raise ApiError(422, "consent_required", "Consent is required to start")
-        session = sessions.create(finite_json(body.device.model_dump()))
+        session = sessions.create(finite_json(body.device.model_dump()), body.profile_id)
         return {"session_id": session["id"], "state": sessions.state(session)}
 
     @app.get("/api/sessions/{sid}")
@@ -216,7 +253,7 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
 
     @app.get("/api/sessions/{sid}/report")
     def report(sid: str):
-        session = sessions.get(sid)
+        session = sessions.view(sid)
         require_complete(session)
         result = make_report(form, session)
         mark_scored(session)
@@ -238,7 +275,7 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
 
     @app.get("/api/sessions/{sid}/timeline")
     def timeline(sid: str):
-        session = sessions.get(sid)
+        session = sessions.view(sid)
         require_complete(session)
         events = [{"at": session["started_at"], "event": "created", "detail": "Session created"}]
         events.extend(session.get("timeline", ()))
@@ -250,6 +287,7 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
         return [{"at_ist": at_ist(row["at"]), "event": row["event"], "detail": row["detail"]} for row in events]
 
     def open_review(sid, number=None):
+        sessions.view(sid)
         with sessions.change(sid) as session:
             require_complete(session)
             if number is not None and number > sessions.n_scored:
@@ -300,6 +338,8 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
                 "iq": iq["estimate"] if iq else None,
                 "range95": iq["range95"] if iq else None,
                 "theta": theta,
+                "n_correct": sum(observation["correct"] for observation in observations),
+                "n_total": sessions.n_scored,
                 "form_id": form_id,
             })
         personality = [
@@ -317,7 +357,7 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
 
     @app.get("/api/system")
     def system():
-        checks = [
+        form_checks = [
             system_check(
                 "form_hash", "The form manifest matches the loaded form.",
                 lambda: load_form(form_id, forms_dir)["form"] == form["form"],
@@ -328,6 +368,11 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
                     form["form"], form["model"], form_params(form), {form["form"]["item_ids"][0]: 1},
                 ), ScoreResult),
             ),
+        ] if has_puzzles else [
+            {"name": "puzzle_files", "ok": False, "detail": "The puzzle files are not installed, so the reasoning test is off."},
+        ]
+        checks = [
+            *form_checks,
             system_check(
                 "known_pattern", "One right and one wrong response on identical items yield theta zero.",
                 known_pattern,
@@ -357,7 +402,7 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
         answers = {int(key): value for key, value in body.answers.items()}
         result = module.score(answers, body.duration_ms)
         result["reference"] = {key: result["reference"][key] for key in ("text", "n", "citation", "doi")}
-        return {"id": sessions.save_personality(result)}
+        return {"id": sessions.save_personality(result, body.profile_id)}
 
     @app.get("/api/personality/results/{result_id}")
     def personality_result(result_id: str):
@@ -368,6 +413,8 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
 
     @app.get("/api/elements/{element}.svg")
     def palette(element: Annotated[int, PathParam(ge=1, le=20)]):
+        if not has_puzzles:
+            raise ApiError(404, "puzzles_missing", "The puzzle files are not installed")
         return svg_response(elements[element - 1])
 
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")

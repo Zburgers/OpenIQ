@@ -1,70 +1,115 @@
 # OpenIQ
 
-**OpenIQ is an open, reproducible research program for psychometrically grounded cognitive assessment.**
+**An open, local IQ-style reasoning test and personality profile that shows how it got every number.**
 
-The long-term goal is to build an open-source cognitive-ability battery whose scores are traceable from responses -> psychometric model -> reference population -> uncertainty -> validation evidence.
+Take 24 matrix puzzles, get an estimated IQ with its range, and see which answers moved it. Then answer 120 statements for a personality profile. Everything runs and stays on your computer.
+
+![Example result: the estimated IQ, a plain verdict, the 95% range and a table of IQ ranges](docs/images/result.png)
+
+*Example from the six-puzzle practice form.*
 
 > [!IMPORTANT]
-> OpenIQ is a research project, not a clinical instrument. The v0.2 report shows an **estimated IQ (matrix reasoning)** with a range and the assumptions behind it. It is not normed on a general population, it is not Full Scale IQ, and it must not be used for clinical, educational, or employment decisions.
+> The IQ here is an experimental estimate from one kind of puzzle. It is not a Full Scale IQ, it has not been normed on a general population, and it must not be used for clinical, educational or employment decisions.
 
 ## Run it
 
-From the repository root:
+You need Linux or macOS, `python3` (3.12 or newer) and [uv](https://docs.astral.sh/uv/). It has been tested on Fedora with Chrome; other systems and browsers have not been tested.
 
-1. `./openiq` — builds the test forms from the OMIB item bank when missing, starts the local server, and opens the browser. `./openiq --dev` serves the development form instead of the sealed one; `./openiq install` adds a desktop-menu entry.
+```sh
+git clone https://github.com/Zburgers/OpenIQ.git
+cd OpenIQ
+./openiq
+```
 
-   The OMIB item files are not in this repository, and as of December 2026 their [OSF project](https://osf.io/4km79/) asks for a sign-in. If you have the original files, put them in `external/downloads/omib/`; OpenIQ checks them against pinned checksums. Without them the reasoning test cannot be built.
-2. Take the assessment in the browser that opens. Press Ctrl+C in the terminal to stop the server.
+Your browser opens at `http://127.0.0.1:8765/`. Press Ctrl+C in the terminal to stop.
 
-What you get: a report with a latent ability estimate and its uncertainty, an IQ estimate with a 95% range, the population percentile that estimate would imply, a plain verdict with the named IQ range it falls in, a breakdown by rule and puzzle, a personality profile compared with 339,977 online volunteers, and the version hashes everything rests on.
+| Command | What it does |
+|---|---|
+| `./openiq` | Starts the app and opens the browser |
+| `./openiq install` | Adds OpenIQ to your desktop menu (Linux). `./openiq uninstall` removes it |
+| `./openiq --dev` | Starts a six-puzzle copy for testing the app, with its own separate results |
 
-## What the IQ estimate does and does not mean
+### The puzzles need one extra step
 
-- It rescales this sitting's matrix-reasoning performance onto the familiar IQ scale (mean 100, SD 15) using stated assumptions about the calibration sample, because no general-population norms exist for this item bank.
-- The range matters more than the number: it folds in measurement error and the uncertainty of those assumptions. Sensitivity figures show how the estimate moves under different assumptions.
-- It describes this one sitting, not a fixed trait, and it is never Full Scale IQ.
+The puzzles come from the [Open Matrices Item Bank](https://doi.org/10.3390/jintelligence10030041) (OMIB). **They are not in this repository, and OpenIQ cannot download them at the moment:** as of December 2026 the authors' [OSF project](https://osf.io/4km79/) asks for a sign-in.
 
-## Research principles
+Without them, OpenIQ still starts and the personality profile works, but the reasoning test and extra tasks stay off. To turn the reasoning test on, get these four files from the authors, put them in `external/downloads/omib/`, and start OpenIQ again:
 
-1. **Evidence before claims.** A score is only as meaningful as its calibration, norming population, reliability, validity evidence, and uncertainty.
-2. **Reproduce before inventing.** Reproduce published open psychometric pipelines before designing new items or models.
-3. **Open by default, secure where scientifically necessary.** Publish code, analyses, protocols, and provenance when licensing and test-security constraints permit it; never expose restricted items or scoring keys just for convenience.
-4. **No fake precision.** Report uncertainty and the exact reference population. Never manufacture an “IQ” conversion from raw accuracy or response time.
-5. **No silent timing bonus.** Response time is research data unless a validated scoring model explicitly uses it.
-6. **Version everything.** Item versions, forms, models, norms, exclusions, datasets, and reports must be reproducible.
-7. **Ethics before publication-directed human data collection.** Obtain appropriate institutional/ethics guidance before collecting data intended for research publication.
+- `Item Data.xlsx`
+- `Figural Matrices.zip`
+- `Construction Elements.zip`
+- `Web Version.zip`
 
-## Current milestone — v0.2
+OpenIQ checks each file against a [pinned checksum](studies/002-omib-replication/UPSTREAM_MAP.md) and builds the test from them.
 
-Build and reproduce a **fixed-form, IRT-scored fluid-reasoning assessment** from an openly documented, already-calibrated matrix item bank. **MaRs-IB** is the primary candidate; **OMIB** is the independent comparison/replication source.
+## What you get
 
-The v0.2 report must expose: latent ability estimate (theta), standard error/posterior uncertainty, an estimated IQ (matrix reasoning) with a 95% range and its stated assumptions, reference calibration sample, test/item-bank version, raw accuracy as descriptive information only, and an explicit statement that the result is **not Full Scale IQ**.
+- **Estimated IQ** with a 95% range, a plain verdict, and a table of what each IQ range is called and how common it is.
+- **Why it came out that way:** your most costly miss and most valuable solve, results by kind of rule, near misses, pace, and the estimate after every answer.
+- **Personality:** five broad traits and 30 narrower ones, as percentiles against 339,977 adults who took the same questionnaire online.
+- **Extra tasks:** digit span, symbol match and rotation. Raw results only; they never change the IQ.
+- **Profiles:** add, switch and delete people. Each profile keeps its own tests, history and summary. There are no passwords.
+- **Exports:** Markdown and JSON, or print the summary page.
+- **System page:** self-checks, versions, and a timeline of each sitting.
 
-## Repository map
+Take the reasoning test once, rested, and before looking at any answers. Later attempts can come out higher because the puzzles are familiar, and the app notes that on the result.
 
-- [`RESEARCH_CHECKLIST.md`](RESEARCH_CHECKLIST.md) — master execution/governance checklist
-- [`ROADMAP.md`](ROADMAP.md) — staged research and product roadmap
-- [`resources/`](resources/) — source registry, provenance, licensing, acquisition rules
-- [`docs/research/verticals/`](docs/research/verticals/) — research curriculum (theory -> ethics)
-- [`studies/`](studies/) — preregisterable/reproducible study protocols and analyses
-- [`psychometrics/`](psychometrics/) — R-first psychometric research environment
-- [`app/`](app/) — assessment application boundary
-- [`data/`](data/) — data policy/local dataset layout
-- [`ethics/`](ethics/) — consent, governance, and publication-readiness material
-- [`external/`](external/) — locally fetched upstream resources governed by source-specific rules
+## How the IQ is worked out
 
-## Start here
+1. **Your answers become an ability score.** You build each answer from 20 parts, so lucky guesses almost never work. A two-parameter item response model weighs each puzzle by its published difficulty and how well it separates people.
+2. **The ability score becomes an IQ.** The published study did not measure its applicants' average IQ. OpenIQ assumes about 110 and carries the doubt about that into the range.
+3. **The range covers both kinds of doubt:** how few puzzles there are, and how uncertain step 2 is. This is why it is wide.
 
-1. Read [`RESEARCH_CHECKLIST.md`](RESEARCH_CHECKLIST.md).
-2. Read [`resources/SOURCES.md`](resources/SOURCES.md) before downloading or redistributing anything.
-3. Reproduce Study 001 in [`studies/001-mars-replication/`](studies/001-mars-replication/).
-4. If you want a meaningful personal baseline, **do not inspect the final scored baseline items before taking it**. Develop with sandbox/practice items instead.
-5. Keep claims narrower than the evidence. “Fluid reasoning estimate” is acceptable; an IQ figure is only acceptable with its range, its assumptions, and the statement that it is not Full Scale IQ.
+The estimate tops out around 133. Time never changes the score.
 
-## Licensing and third-party material
+[**docs/METHOD.md**](docs/METHOD.md) has the formulas, every assumption, what was checked, what failed, and what nobody knows yet.
 
-Original OpenIQ code is licensed under [`LICENSE`](LICENSE). Third-party papers, datasets, test items, stimuli, scoring keys, and code retain their upstream licenses and restrictions. **The root license does not relicense third-party material.** See [`resources/SOURCES.md`](resources/SOURCES.md) and [`external/README.md`](external/README.md).
+## Privacy
 
-## Status
+The app listens only on your own computer and has no account, tracking or upload. Results are in `data/private/sessions.sqlite3`, which git ignores. Deleting a profile erases its results from that file. On first start uv downloads the Python packages, and OpenIQ tries the puzzle download.
 
-**Bootstrap / literature-reproduction stage.** No OpenIQ score is currently validated for clinical diagnosis, educational placement, employment decisions, or other high-stakes use.
+## Research behind it
+
+| Used for | Source |
+|---|---|
+| Puzzles and their difficulty | Koch, Spinath, Greiff & Becker (2022), [Open Matrices Item Bank](https://doi.org/10.3390/jintelligence10030041) |
+| Average IQ of comparable students | Uttl et al. (2024), [undergraduates](https://doi.org/10.14293/pr2199.000694.v2); [German engineering students](https://doi.org/10.1017/s0021932013000266) (2013) |
+| Personality questionnaire and comparison data | Johnson (2014), [IPIP-NEO-120](https://doi.org/10.1016/j.jrp.2014.05.003); [item and data sources](app/openiq_app/personality/SOURCES.md) |
+| Reference scoring software | Chalmers (2012), [mirt](https://doi.org/10.18637/jss.v048.i06) |
+| Second item bank, under study | Chierchia et al. (2019), [MaRs-IB](https://doi.org/10.1098/rsos.190232); Zorowitz et al. (2023), [its calibration](https://doi.org/10.3758/s13428-023-02067-8) |
+
+The full list is in [`resources/SOURCES.md`](resources/SOURCES.md), with BibTeX in [`resources/references.bib`](resources/references.bib).
+
+## Find your way around
+
+| Path | What is there |
+|---|---|
+| [`app/`](app/) | The app: Python server and plain JavaScript pages |
+| [`psychometrics/`](psychometrics/) | The scoring package, its [specification](psychometrics/SCORING_SPEC.md), and the R checks |
+| [`studies/`](studies/) | Attempts to reproduce published results, including what did not match |
+| [`docs/METHOD.md`](docs/METHOD.md) | How the numbers are made |
+| [`docs/research/verticals/`](docs/research/verticals/) | Background reading, from intelligence theory to ethics |
+| [`ROADMAP.md`](ROADMAP.md) | What has to be true before stronger claims |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version |
+
+## Contributing
+
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. Never post puzzles or answers in issues, screenshots or pull requests, because that spoils the test for others. Develop with `./openiq --dev`.
+
+```sh
+make app-test                                                # server tests (needs the puzzle files)
+node --test app/web/tests/*.test.js app/web/tasks/tests/*.test.js
+(cd psychometrics/openiq_scoring && uv run pytest)             # scoring tests
+```
+
+## Principles
+
+1. **Evidence before claims.** A score means only what its data, comparison group and uncertainty allow.
+2. **No fake precision.** No IQ without its range and its assumptions. Never from raw accuracy or speed.
+3. **Reproduce before inventing.** Published results come first, including the ones that fail to reproduce.
+4. **Version everything.** Forms, models, norms and reports can all be traced.
+5. **Ethics before research on people.** Collecting data for publication needs ethics review first.
+
+## License
+
+OpenIQ's own code is under the [MIT license](LICENSE). Papers, datasets and test items keep their own licenses, and the MIT license does not cover them. See [`resources/SOURCES.md`](resources/SOURCES.md) and [`external/README.md`](external/README.md). To cite OpenIQ, use [`CITATION.cff`](CITATION.cff).

@@ -3,9 +3,10 @@ import { bandOf } from "./bands.js";
 import { getReport, overview } from "./data.js";
 import { h } from "./dom.js";
 import { TASKS } from "./extra.js";
+import { pastList, pastRows } from "./history.js";
 import { draftCount, standout } from "./personality.js";
 import { bandTable } from "./result.js";
-import { details, link, plural, primaryLink, section, sheet, show, when } from "./ui.js";
+import { details, link, plural, primaryLink, section, sheet, show } from "./ui.js";
 
 const PERSONALITY_ITEMS = 120;
 const PAST_SHOWN = 5;
@@ -32,17 +33,19 @@ export async function home(alive) {
   const allDone = latestSid && about && !running && !answered;
   const first = !running && !latestSid && !about && !answered;
   // One primary action: whatever comes next.
-  const next = running || !latestSid ? 1 : !about ? 2 : tasksDone < TASKS.length ? 3 : 0;
+  const missing = !meta.n_scored; // the puzzle files are not installed
+  const next = !missing && (running || !latestSid) ? 1 : !about ? 2 : !missing && tasksDone < TASKS.length ? 3 : 0;
   const act = (n, label, path) => (n === next ? primaryLink : link)(label, path);
 
   const steps = [
     step(1, {
       title: "Reasoning test",
-      blurb: `${meta.n_scored} matrix puzzles, no time limit. Gives an estimated IQ with its range.`,
-      state: running ? `In progress, at ${running.stage === "practice" ? "practice item" : "item"} ${running.position} of ${running.total}`
+      blurb: missing ? "Matrix puzzles that give an estimated IQ. The puzzle files are not installed."
+        : `${meta.n_scored} matrix puzzles, no time limit. Gives an estimated IQ with its range.`,
+      state: missing ? "Needs the puzzle files" : running ? `In progress, at ${running.stage === "practice" ? "practice item" : "item"} ${running.position} of ${running.total}`
         : latestSid ? "Done" : "Not started",
       headline: latestSid && !running && iq && { value: String(iq.estimate), text: `${bandOf(iq.estimate).name}. Estimated IQ, range ${iq.range95[0]} to ${iq.range95[1]}` },
-      action: running ? act(1, "Resume", "test/run")
+      action: missing ? link("How to add them", "test") : running ? act(1, "Resume", "test/run")
         : latestSid ? [link("See result", `result/${encodeURIComponent(latestSid)}`), link("Take again", "test", { class: "btn btn-quiet" })]
           : act(1, "Start the reasoning test", "test"),
     }),
@@ -64,33 +67,20 @@ export async function home(alive) {
     }),
   ];
 
-  const past = [
-    ...matrix.map((m) => ({
-      at: m.completed_at_ist, name: "Reasoning", path: `result/${encodeURIComponent(m.session_id)}`,
-      text: Number.isFinite(m.iq) ? `${m.iq}, range ${m.range95[0]} to ${m.range95[1]}` : "No estimate",
-    })),
-    ...personality.map((p) => ({
-      at: p.completed_at_ist, name: "Personality", path: `personality/result/${encodeURIComponent(p.id)}`,
-      text: p.domains.map((d) => `${d.name} ${Math.round(d.percentile)}`).join(", "),
-    })),
-  ].sort((a, b) => (a.at < b.at ? 1 : -1)); // same format and zone, so text order is time order
-  const pastList = (rows) => h("ul", { class: "past" }, rows.map((p) => h("li", {},
-    h("a", { href: `#/${p.path}` }, p.name),
-    h("span", {}, p.text),
-    h("span", { class: "muted small" }, when(p.at)))));
+  const past = pastRows({ matrix, personality });
 
   show(sheet(
     h("div", { class: "hero" },
       h("h1", {}, first ? "See how you reason, and what you are like" : "Your steps"),
       h("p", { class: "lead" }, first
-        ? "Three steps, on this computer only. Start with the puzzles. You can stop at any point and come back."
-        : allDone ? "Both main steps are done. Your profile puts them on one page."
+        ? `Three steps, on this computer only. ${missing ? "Start with the personality questions." : "Start with the puzzles."} You can stop at any point and come back.`
+        : allDone ? "Both main steps are done. Your summary puts them on one page."
           : "Pick up where you left off. Everything stays on this computer."),
-      allDone && h("div", {}, link("Open your profile", "profile"))),
+      allDone && h("div", {}, link("Open your summary", "profile"))),
     h("ol", { class: "steps" }, steps),
     details("What the IQ numbers mean", bandTable(), h("p", { class: "small muted" }, "100 is the middle. This test tops out around 133.")),
     past.length > 0 && section("Past results", pastList(past.slice(0, PAST_SHOWN)),
-      past.length > PAST_SHOWN && details(`${past.length - PAST_SHOWN} older`, pastList(past.slice(PAST_SHOWN)))),
+      past.length > PAST_SHOWN && h("div", {}, link(`See all ${past.length}`, "history"))),
     meta.form_id === "dev" && h("p", { class: "muted small" }, `Development form, ${plural(meta.n_scored, "item")}. Results are only for checking the app.`),
   ), { title: null });
 }

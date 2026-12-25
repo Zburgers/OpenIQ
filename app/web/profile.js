@@ -11,6 +11,7 @@ const taskTitle = (id) => TASKS.find((t) => t.id === id)?.title ?? id;
 
 export async function profile(alive) {
   const seen = await overview();
+  const { name } = seen.meta.profile;
   const [reasoning, personality] = await Promise.all([
     seen.latestSid ? getReport(seen.latestSid) : null,
     seen.personality[0] ? getPersonality(seen.personality[0].id) : null,
@@ -18,17 +19,17 @@ export async function profile(alive) {
   if (!alive()) return;
   if (!reasoning && !personality) {
     return show(page(
-      h("h1", {}, "Your profile"),
+      h("h1", {}, "Your summary"),
       h("p", { class: "lead" }, "Nothing here yet. It fills in as you finish each step."),
-      h("div", {}, primaryLink("Go to the steps", ""))), { title: "Profile" });
+      h("div", {}, primaryLink("Go to the steps", ""))), { title: "Summary" });
   }
   const all = { reasoning, personality };
   const extra = Object.entries(reasoning?.experimental_tasks ?? {}).filter(([, t]) => t?.summary);
   const drivers = reasoning?.insights?.drivers ?? [];
   show(sheet(
     h("div", { class: "hero" },
-      h("p", { class: "doc-title" }, "OpenIQ profile"),
-      reasoning?.iq ? iqHero(reasoning.iq) : h("h1", {}, "Your profile")),
+      h("p", { class: "doc-title" }, `OpenIQ summary for ${name}`),
+      reasoning?.iq ? iqHero(reasoning.iq) : h("h1", {}, "Your summary")),
     reasoning && section("Reasoning",
       !reasoning.iq && h("p", {}, noEstimate(reasoning)),
       reasoning.insights && h("p", {}, reasoning.insights.headline),
@@ -43,13 +44,13 @@ export async function profile(alive) {
       extra.map(([id, t]) => [h("h3", {}, taskTitle(id)), facts(Object.entries(t.summary))])),
     h("div", { class: "row no-print" },
       button("Print", () => window.print()),
-      button("Download Markdown", () => saveFile("openiq-profile.md", "text/markdown", markdown(all))),
-      button("Download JSON", () => saveFile("openiq-profile.json", "application/json", JSON.stringify(all, null, 2)))),
-  ), { title: "Profile" });
+      button("Download Markdown", () => saveFile("openiq-summary.md", "text/markdown", markdown(all, name))),
+      button("Download JSON", () => saveFile("openiq-summary.json", "application/json", JSON.stringify(all, null, 2)))),
+  ), { title: "Summary" });
 }
 
-function markdown({ reasoning, personality }) {
-  const out = ["# OpenIQ profile", ""];
+function markdown({ reasoning, personality }, name) {
+  const out = [`# OpenIQ summary for ${name}`, ""];
   if (reasoning) {
     const { iq, insights, descriptive: d } = reasoning;
     out.push("## Reasoning", "");

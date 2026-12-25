@@ -110,3 +110,27 @@ types, no clinical words.
 in `studies/002-omib-replication/UPSTREAM_MAP.md`), builds the forms when missing, starts the server, opens the browser,
 and says how to stop. If the server is already running it only opens the browser. `./openiq --dev` uses the dev form.
 `./openiq install` adds a desktop-menu entry for the current user, `./openiq uninstall` removes it.
+
+## Profiles (v0.3)
+
+One person per profile, no passwords. The server holds one active profile. Every session and personality result belongs
+to one profile. Results saved before v0.3 are moved into a profile called "Me" on the first start.
+
+| Call | Body or result |
+|---|---|
+| `GET /api/profiles` | `[{id, name, active, created_at_ist, n_reasoning, n_personality, unfinished}]` |
+| `POST /api/profiles` | `{name}` (1 to 40 characters, unique ignoring case) -> `{id, name}`, and switches to it; 409 `profile_exists` |
+| `POST /api/profiles/{id}/switch` | `{id, name}` |
+| `DELETE /api/profiles/{id}` | Deletes the profile and everything saved in it. Returns the profile now in use; deleting the last one creates a new, empty "Me" |
+
+- `GET /api/meta` adds `profile: {id, name}`. Its counts, `open_session` and `GET /api/results` cover the active profile only.
+- `POST /api/sessions` and `POST /api/personality/results` take an optional `profile_id`. If it is not the active profile
+  they answer 409 `profile_changed`, so a stale tab cannot save into another person's results.
+- Reports, timelines, reviews and personality results of an inactive profile answer 409 `other_profile`.
+- A sitting in progress can still be answered after a switch, so no answer is lost.
+- `matrix` rows in `GET /api/results` add `n_correct` and `n_total`.
+
+## Without the puzzle files (v0.3)
+
+If the OMIB files are missing and cannot be downloaded, the server starts with form `none`: `n_scored` is 0,
+`POST /api/sessions` answers 503 `puzzles_missing`, and the extra tasks stay closed because they are saved with a reasoning session. `./openiq --dev` still stops with an error.

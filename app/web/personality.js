@@ -1,31 +1,32 @@
 // The personality questionnaire (IPIP-NEO-120) and its result.
 import { call, post } from "./api.js";
 import { percentileBar } from "./charts.js";
-import { getPersonality } from "./data.js";
+import { currentProfile, getPersonality, loadMeta, personalityKey } from "./data.js";
 import { button, h, primary } from "./dom.js";
+import { savingAs } from "./test.js";
 import {
   aliveCheck, announce, confirmDialog, details, doi, duration, facts, go, guarded, keepDraft, link, onLeave, ordinal,
   page, primaryLink, reason, section, sheet, show, when,
 } from "./ui.js";
 
-const DRAFT = "openiq.personality";
-
+/** Unfinished answers, one slot per profile. */
 const draft = {
-  get() {
+  get(id) {
     try {
-      const saved = JSON.parse(localStorage.getItem(DRAFT));
+      const saved = JSON.parse(localStorage.getItem(personalityKey(id)));
       return saved && typeof saved.answers === "object" && saved.answers ? saved : null;
     } catch { return null; }
   },
-  set(value) { try { localStorage.setItem(DRAFT, JSON.stringify(value)); } catch { /* convenience */ } },
-  clear() { try { localStorage.removeItem(DRAFT); } catch { /* as above */ } },
+  set(id, value) { try { localStorage.setItem(personalityKey(id), JSON.stringify(value)); } catch { /* convenience */ } },
+  clear(id) { try { localStorage.removeItem(personalityKey(id)); } catch { /* as above */ } },
 };
 
 /** How many statements are answered in the saved draft. */
-export const draftCount = () => Object.keys(draft.get()?.answers ?? {}).length;
+export const draftCount = () => Object.keys(draft.get(currentProfile())?.answers ?? {}).length;
 
 export async function intro(alive) {
   let bank = null;
+  const { profile } = await loadMeta();
   try {
     bank = await call("/personality/items");
   } catch (err) {
@@ -41,12 +42,13 @@ export async function intro(alive) {
   const done = draftCount();
   const restart = button("Start over", async () => {
     if (!await confirmDialog("Start over?", `Your ${done} saved answers will be removed.`, "Start over", "Keep them")) return;
-    draft.clear();
+    draft.clear(profile.id);
     go("personality/take");
   });
   show(page(
     h("h1", {}, "Personality"),
     h("p", { class: "lead" }, `${bank.items.length} short statements. Say how accurately each one describes you.`),
+    savingAs(profile.name),
     h("section", {},
       h("h2", {}, "Before you start"),
       h("p", {}, bank.instructions),
@@ -64,7 +66,8 @@ export async function take(alive) {
   const bank = await call("/personality/items");
   if (!alive()) return;
   const { items, scale } = bank;
-  const kept = draft.get();
+  const owner = currentProfile(); // the answers stay with this profile, whatever other tabs do
+  const kept = draft.get(owner);
   const saved = kept?.version === bank.version ? kept : null;
   const answers = { ...saved?.answers };
   const firstOpen = items.findIndex((it) => !answers[it.id]);
@@ -73,7 +76,7 @@ export async function take(alive) {
   const openedAt = performance.now();
   const spent = () => Math.round(earlierMs + performance.now() - openedAt);
   const save = () => {
-    if (Object.keys(answers).length) draft.set({ version: bank.version, answers, ms: spent() });
+    if (Object.keys(answers).length) draft.set(owner, { version: bank.version, answers, ms: spent() });
   };
   let timer = null; // set for the short moment a choice stays visible before the next statement
   let sending = false;
@@ -86,7 +89,7 @@ export async function take(alive) {
   const next = button("Next", () => move(index + 1));
   const track = h("div", { class: "track", "aria-hidden": "true" }, h("span", {}));
   const status = h("p", { role: "alert", class: "notice" });
-  const send = primary("See my profile", submit);
+  const send = primary("See my result", submit);
   const scaleRow = h("div", { class: "options", role: "group", "aria-label": "How accurate is this statement?" }, options);
   const finish = h("div", { class: "finish", hidden: true }, send, status);
   const count = document.getElementById("progress");
@@ -136,9 +139,9 @@ export async function take(alive) {
     back.disabled = true;
     status.textContent = "";
     try {
-      const { id } = await post("/personality/results", { answers, duration_ms: spent() });
+      const { id } = await post("/personality/results", { answers, duration_ms: spent(), profile_id: owner });
       keepDraft(() => {});
-      draft.clear();
+      draft.clear(owner);
       if (here()) go(`personality/result/${encodeURIComponent(id)}`, { replace: true });
     } catch (err) {
       if (!here()) return;
@@ -200,7 +203,7 @@ export async function personalityResult(alive, id) {
         ["Longest run of the same answer", r.quality?.longest_same_answer_run],
         ["Completed", when(r.completed_at_ist)],
       ])),
-    section("Next", h("div", { class: "row" }, primaryLink("Back to your steps", ""), link("Full profile", "profile"))),
+    section("Next", h("div", { class: "row" }, primaryLink("Back to your steps", ""), link("Full summary", "profile"))),
   ), { title: "Personality profile" });
 }
 

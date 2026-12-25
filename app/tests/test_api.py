@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from openiq_app.api import create_app
-from openiq_app.config import DEV
+from openiq_app.config import DEV, NO_PUZZLES
 from openiq_app.forms import load_form
 
 PORT = 8871
@@ -469,3 +469,131 @@ def test_extreme_sittings_make_no_unsupported_claims(client, pattern):
         assert report["iq"]["at_floor"] == (pattern == "wrong")
     if pattern == "skipped":
         assert "says little about your reasoning" in report["insights"]["drivers"][0]["detail"]
+
+
+def add_profile(client, name):
+    result = client.post("/api/profiles", json={"name": name})
+    assert result.status_code == 200
+    return result.json()["id"]
+
+
+def save_personality(client, profile_id=None):
+    answers = dict.fromkeys(map(str, range(1, 121)), 3)
+    return client.post("/api/personality/results", json={
+        "answers": answers, "duration_ms": 60000, "profile_id": profile_id,
+    })
+
+
+def test_profiles_keep_results_apart(client):
+    me = client.get("/api/meta").json()["profile"]
+    assert me["name"] == "Me"
+    first, _ = until_scored(client)
+    finish(client, first)
+    mine = save_personality(client).json()["id"]
+    unfinished, _ = until_scored(client)
+
+    friend = add_profile(client, "  Friend ")
+    meta = client.get("/api/meta").json()
+    assert meta["profile"] == {"id": friend, "name": "Friend"}
+    assert meta["completed_sessions"] == 0 and meta["open_session"] is None
+    assert client.get("/api/results").json() == {"matrix": [], "personality": []}
+    for path in (first + "/report", first + "/report.md", first + "/timeline", first + "/review",
+                 first + "/review/1.svg", f"/api/personality/results/{mine}"):
+        refused = client.get(path)
+        assert refused.status_code == 409 and refused.json()["error"] == "other_profile"
+
+    # A sitting under way in one profile neither blocks nor is replaced by another profile's.
+    theirs, _ = until_scored(client)
+    finish(client, theirs)
+    assert client.get(theirs + "/report").json()["quality"]["prior_completed_sessions"] == 0
+    assert client.post(f"/api/profiles/{me['id']}/switch").json() == me
+    state = client.get("/api/meta").json()["open_session"]
+    assert unfinished.endswith(state["session_id"])
+    results = client.get("/api/results").json()
+    assert [first.rsplit("/", 1)[1]] == [row["session_id"] for row in results["matrix"]]
+    assert [mine] == [row["id"] for row in results["personality"]]
+    assert results["matrix"][0]["n_total"] == state["n_scored"] and results["matrix"][0]["n_correct"] == 0
+    rows = client.get("/api/profiles").json()
+    assert [(r["name"], r["active"], r["n_reasoning"], r["n_personality"], r["unfinished"]) for r in rows] == [
+        ("Me", True, 1, 1, True), ("Friend", False, 1, 0, False),
+    ]
+
+
+def test_stale_tab_cannot_save_into_another_profile(client):
+    me = client.get("/api/meta").json()["profile"]["id"]
+    add_profile(client, "Friend")
+    refused = client.post("/api/sessions", json={"consent": True, "device": DEVICE, "profile_id": me})
+    assert refused.status_code == 409 and refused.json()["error"] == "profile_changed"
+    assert save_personality(client, me).json()["error"] == "profile_changed"
+    assert client.get("/api/results").json() == {"matrix": [], "personality": []}
+
+
+def test_delete_profile_removes_only_its_own_data(client, db):
+    me = client.get("/api/meta").json()["profile"]["id"]
+    kept, _ = until_scored(client)
+    finish(client, kept)
+    friend = add_profile(client, "Friend")
+    gone, _ = until_scored(client, {**DEVICE, "ua_family": "deleted-marker"})
+    finish(client, gone)
+    save_personality(client)
+    until_scored(client)
+    assert client.delete(f"/api/profiles/{friend}").json()["id"] == me
+    assert client.get(gone).status_code == 404 and client.get(kept + "/report").status_code == 200
+    assert b"deleted-marker" not in db.read_bytes()
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT count(*) FROM sessions").fetchone()[0] == 1
+        assert conn.execute("SELECT count(*) FROM personality_results").fetchone()[0] == 0
+    # Deleting an inactive profile leaves the active one alone.
+    other = add_profile(client, "Other")
+    assert client.delete(f"/api/profiles/{me}").json()["id"] == other
+    # The last one is replaced by a new empty profile.
+    fresh = client.delete(f"/api/profiles/{other}").json()
+    assert fresh["name"] == "Me" and fresh["id"] not in (me, other)
+    assert client.get("/api/results").json() == {"matrix": [], "personality": []}
+    assert client.delete(f"/api/profiles/{other}").status_code == 404
+    assert client.post(f"/api/profiles/{other}/switch").status_code == 404
+
+
+@pytest.mark.parametrize("name", ["", "   ", "x" * 41, "a\nb", 5, None])
+def test_bad_profile_names(client, name):
+    assert client.post("/api/profiles", json={"name": name}).status_code == 422
+
+
+def test_profile_names_are_unique(client):
+    add_profile(client, "Asha")
+    again = client.post("/api/profiles", json={"name": "asha"})
+    assert again.status_code == 409 and again.json()["error"] == "profile_exists"
+
+
+def test_database_from_before_profiles_keeps_its_results(db):
+    with make_client(db) as client:
+        done, _ = until_scored(client)
+        finish(client, done)
+        result_id = save_personality(client).json()["id"]
+        half, state = until_scored(client)
+    with sqlite3.connect(db) as conn:
+        conn.execute("DROP TABLE profiles")
+        for table in ("sessions", "personality_results"):
+            conn.execute(f"ALTER TABLE {table} DROP COLUMN profile")
+    for _ in range(2):  # the second start must change nothing
+        with make_client(db) as client:
+            assert client.get(done + "/report").status_code == 200
+            assert client.get(f"/api/personality/results/{result_id}").status_code == 200
+            assert client.get("/api/meta").json()["open_session"]["item_token"] == state["item_token"]
+            assert len(client.get("/api/profiles").json()) == 1
+
+
+def test_runs_without_puzzle_files(db, private_temp):
+    app = create_app(
+        form_id=NO_PUZZLES, port=PORT, database=db, forms_dir=private_temp / "absent", log_path=db.with_suffix(".jsonl"),
+    )
+    with TestClient(app, base_url=URL) as client:
+        meta = client.get("/api/meta").json()
+        assert meta["n_scored"] == 0 and meta["open_session"] is None
+        refused = client.post("/api/sessions", json={"consent": True, "device": DEVICE})
+        assert refused.status_code == 503 and refused.json()["error"] == "puzzles_missing"
+        assert client.get("/api/elements/1.svg").status_code == 404
+        assert client.get("/api/results").json() == {"matrix": [], "personality": []}
+        assert [c["ok"] for c in client.get("/api/system").json()["checks"]] == [False, True]
+        result_id = save_personality(client).json()["id"]
+        assert client.get(f"/api/personality/results/{result_id}").status_code == 200
