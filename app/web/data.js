@@ -46,11 +46,11 @@ export async function savedSession(meta) {
 }
 
 export async function overview() {
-  const [meta, results] = await Promise.all([loadMeta(), optional("/results")]);
+  const [meta, results, tasks] = await Promise.all([loadMeta(), optional("/results"), call("/tasks")]);
   const saved = await savedSession(meta);
   const matrix = results?.matrix ?? [];
   const latestSid = matrix[0]?.session_id ?? (saved?.stage === "complete" ? saved.session_id : null);
-  return { meta, matrix, personality: results?.personality ?? [], saved, latestSid };
+  return { meta, matrix, personality: results?.personality ?? [], tasks, saved, latestSid };
 }
 
 export const getReport = (sid) => call(`${sessionPath(sid)}/report`);

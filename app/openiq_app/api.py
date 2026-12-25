@@ -16,16 +16,17 @@ from openiq_scoring import ItemParams, ScoreResult, score
 from pydantic import BaseModel, Field, JsonValue, StrictBool, StringConstraints
 from starlette.exceptions import HTTPException
 
+from . import people
 from .config import DEV, FORMS, NO_PUZZLES, PRIVATE, SEALED, WEB
 from .forms import load_features, load_form
 from .iq import VERSION as IQ_VERSION
+from .personality import match
 from .reports import at_ist, form_params, make_report, markdown, score_session, session_iq
 from .sessions import ApiError, Sessions, now, record_event
 from .trace import answer_result
 
 Token = Annotated[str, Field(min_length=1, max_length=128)]
 BinaryAnswer = Annotated[str, Field(pattern="^[01]{20}$", min_length=20, max_length=20)]
-TaskId = Annotated[str, PathParam(pattern="^[a-z0-9][a-z0-9-]{0,63}$")]
 
 
 class Device(BaseModel):
@@ -39,6 +40,30 @@ class Start(BaseModel):
     consent: StrictBool
     device: Device
     profile_id: Token | None = None
+
+
+class TaskResult(BaseModel):
+    task_version: Annotated[str, Field(min_length=1, max_length=64)]
+    seed: JsonValue = None
+    score: Annotated[float, Field(ge=-1e6, le=1e6, allow_inf_nan=False)]
+    summary: Annotated[dict[str, str | int | float], Field(min_length=1, max_length=20)]
+    trials: Annotated[list[JsonValue], Field(max_length=2000)]
+    profile_id: Token | None = None
+
+
+class Sharing(BaseModel):
+    iq: StrictBool
+    tasks: StrictBool
+    profile_id: Token | None = None
+
+
+class Rating(BaseModel):
+    answers: Annotated[list[Annotated[int, Field(strict=True, ge=1, le=5)]], Field(min_length=20, max_length=20)]
+    profile_id: Token | None = None
+
+
+class Code(BaseModel):
+    code: Annotated[str, Field(min_length=1, max_length=people.MAX_CODE)]
 
 
 class NewProfile(BaseModel):
@@ -180,7 +205,7 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
     @app.get("/api/profiles")
     def profiles():
         return [
-            {**{key: value for key, value in row.items() if key != "created_at"},
+            {**{key: value for key, value in row.items() if key not in ("created_at", "sharing")},
              "created_at_ist": at_ist(row["created_at"])}
             for row in sessions.profiles()
         ]
@@ -241,14 +266,6 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
             if session["stage"] != "complete":
                 session["events"][body.type] += 1
                 record_event(session, body.type, "Window lost focus" if body.type == "focus_loss" else "Page hidden")
-        return {"ok": True}
-
-    @app.post("/api/sessions/{sid}/tasks/{task_id}")
-    def task(sid: str, task_id: TaskId, result: dict[str, JsonValue]):
-        with sessions.change(sid) as session:
-            require_complete(session)
-            session["tasks"][task_id] = finite_json(result)
-            record_event(session, "task", task_id)
         return {"ok": True}
 
     @app.get("/api/sessions/{sid}/report")
@@ -350,6 +367,7 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
                     {key: domain[key] for key in ("key", "name", "percentile")}
                     for domain in result["domains"]
                 ],
+                "type": match.type_card(match.describe(people.raw_traits(result))["key"]) if people.can_match(result) else None,
             }
             for result in sessions.personality_results()
         ]
@@ -409,7 +427,164 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
         personality_module()
         result = sessions.personality_result(result_id)
         completed = result.pop("completed_at")
-        return {**result, "completed_at_ist": at_ist(completed)}
+        kind = match.describe(people.raw_traits(result)) if people.can_match(result) else None
+        return {**result, "type": kind, "completed_at_ist": at_ist(completed)}
+
+    @app.get("/api/types")
+    def types():
+        return match.all_types()
+
+    @app.get("/api/types/{key}")
+    def type_page(key: str):
+        if key not in match.TYPE_KEYS:
+            raise ApiError(404, "type_not_found", "There is no such type")
+        return match.type_page(key)
+
+    # ---------- cognitive tests
+
+    @app.get("/api/tasks")
+    def tasks():
+        return [
+            {"task": row["task"], "score": row["score"], "summary": row["summary"],
+             "completed_at_ist": at_ist(row["completed_at"])}
+            for row in sessions.task_results()
+        ]
+
+    @app.post("/api/tasks/{task_id}")
+    def save_task(task_id: str, body: TaskResult):
+        if task_id not in people.TASKS:
+            raise ApiError(404, "task_not_found", "There is no such test")
+        data = finite_json(body.model_dump(exclude={"profile_id"}))
+        if len(json.dumps(data)) > 500_000:
+            raise ApiError(422, "invalid_payload", "Request payload is invalid")
+        sessions.save_task(task_id, body.score, data, body.profile_id)
+        return {"ok": True}
+
+    # ---------- people
+
+    def first_iq(profile_id):
+        """The first sitting is the fair one: nobody has seen the puzzles yet."""
+        params = form_params(form) if has_puzzles else None
+        for session in reversed(sessions.completed(profile_id)):
+            result = score_session(form, session["observations"], params)
+            if isinstance(result, ScoreResult):
+                iq = session_iq(form, session["observations"], params, result)
+                return [iq["estimate"], *iq["range95"]]
+        return None
+
+    def own_card(row):
+        """The card of a profile on this computer that joined the group."""
+        results = sessions.personality_results(row["id"])
+        latest = next((result for result in results if people.can_match(result)), None)
+        if latest is None:
+            return None
+        return people.make_card(
+            row["id"], row["name"], people.raw_traits(latest),
+            first_iq(row["id"]) if row["sharing"]["iq"] else None,
+            people.best_scores(sessions.task_results(row["id"])) if row["sharing"]["tasks"] else {},
+        )
+
+    def group():
+        """Everyone in the group, by id: joined profiles first, then friends added by code."""
+        cards = {}
+        for row in sessions.profiles():
+            card = own_card(row) if row["sharing"] else None
+            if card:
+                cards[row["id"]] = {**card, "source": "here"}
+        for card in sessions.friends():
+            cards[card["id"]] = {**card, "source": "friend"}
+        return cards
+
+    def member(cards, person_id):
+        if person_id not in cards:
+            raise ApiError(404, "person_not_found", "That person is not in the group")
+        return cards[person_id]
+
+    @app.get("/api/people")
+    def people_overview():
+        cards, ratings = group(), sessions.ratings()
+        me = next(row for row in sessions.profiles() if row["active"])
+        return {
+            "me": {
+                "id": me["id"], "name": me["name"], "sharing": me["sharing"],
+                "has_personality": me["n_personality"] > 0, "listed": me["id"] in cards,
+            },
+            "tasks": people.TASKS,
+            "people": [people.public(card, ratings, me["id"]) for card in cards.values()],
+            "pairs": people.pairs(list(cards.values())),
+        }
+
+    @app.post("/api/people/join")
+    def join(body: Sharing):
+        if not any(people.can_match(result) for result in sessions.personality_results()):
+            raise ApiError(409, "personality_needed", "Finish the personality questionnaire first")
+        sessions.set_sharing({"iq": body.iq, "tasks": body.tasks}, body.profile_id)
+        return {"ok": True}
+
+    @app.delete("/api/people/join")
+    def leave():
+        sessions.set_sharing(None)
+        return {"ok": True}
+
+    @app.get("/api/people/code")
+    def my_code():
+        row = next(row for row in sessions.profiles() if row["active"])
+        card = own_card(row) if row["sharing"] else None
+        if card is None:
+            raise ApiError(409, "not_joined", "Join the group first")
+        return {"code": people.encode({"kind": "card", **card})}
+
+    @app.post("/api/people/import")
+    def import_code(body: Code):
+        try:
+            data = people.decode(body.code)
+        except ValueError as exc:
+            raise ApiError(422, "bad_code", str(exc)) from None
+        if data["kind"] == "card":
+            sessions.save_friend(data["card"])
+            return {"kind": "card", "id": data["card"]["id"], "name": data["card"]["name"]}
+        target = next((row for row in sessions.profiles() if row["id"] == data["to"]), None)
+        if target is None:
+            raise ApiError(404, "person_not_found", "That rating is for somebody who has no profile on this computer")
+        sessions.save_rating(data["to"], data["answers"], rater=(data["rater"], data["rater_name"]))
+        return {"kind": "rating", "id": target["id"], "name": target["name"], "rater_name": data["rater_name"]}
+
+    @app.get("/api/people/compare/{first}/{second}")
+    def compare(first: str, second: str):
+        cards = group()
+        a, b = member(cards, first), member(cards, second)
+        if first == second:
+            raise ApiError(422, "same_person", "Choose two different people")
+        ratings = sessions.ratings()
+        active = sessions.profile()["id"]
+        return {
+            "people": [people.public(card, ratings, active) for card in (a, b)],
+            **match.compare((a["name"], a["traits"]), (b["name"], b["traits"])),
+        }
+
+    @app.get("/api/people/statements")
+    def statements():
+        return {
+            "items": [text for _, text in match.RATING_ITEMS],
+            "scale": personality_module().items()["scale"],
+        }
+
+    @app.post("/api/people/{person_id}/rating")
+    def rate(person_id: str, body: Rating):
+        card = member(group(), person_id)
+        sessions.save_rating(person_id, body.answers, expected_profile=body.profile_id)
+        me = sessions.profile()
+        code = None
+        if card["source"] == "friend":
+            code = people.encode({
+                "kind": "rating", "to": person_id, "rater": me["id"], "rater_name": me["name"], "answers": body.answers,
+            })
+        return {"code": code}
+
+    @app.delete("/api/people/friends/{person_id}")
+    def delete_friend(person_id: str):
+        sessions.delete_friend(person_id)
+        return {"ok": True}
 
     @app.get("/api/elements/{element}.svg")
     def palette(element: Annotated[int, PathParam(ge=1, le=20)]):

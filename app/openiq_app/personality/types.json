@@ -1,0 +1,360 @@
+{
+ "types": {
+  "HHHH": {
+   "name": "The Torchbearer",
+   "tagline": "Gets people behind a good idea, then makes it happen.",
+   "overview": "You bring energy, ideas and care, and you finish what you start. People often look to you to set the tone. You like a plan with a purpose, and you want everybody on board with it.",
+   "strengths": [
+    "Turns ideas into plans that others want to join",
+    "Keeps promises, even small ones",
+    "Notices who has been left out",
+    "Stays curious while staying organised"
+   ],
+   "watch": [
+    "Says yes too often and runs out of time",
+    "Takes on other people's problems as your own",
+    "Can feel let down when others care less"
+   ],
+   "friends": "You are often the one who gathers people and keeps in touch. You suit friends who show up and give something back.",
+   "love": "You put real effort into a relationship and like building a future together. You need a partner who shares the load, so that caring does not become managing.",
+   "work": "You do well where people and projects meet: leading, teaching, organising. Dull work with nobody around drains you.",
+   "grow": "Leave some gaps in the calendar. Not every good idea needs you to run it."
+  },
+  "HHHL": {
+   "name": "The Spark",
+   "tagline": "Brings ideas, warmth and a plan that changes by lunchtime.",
+   "overview": "You are open, friendly and quick to get excited. You connect people and ideas with ease, and you would rather start something new than polish something old. Life around you is rarely boring.",
+   "strengths": [
+    "Makes strangers feel at ease",
+    "Sees possibilities that others miss",
+    "Adapts quickly when plans change",
+    "Encourages people without trying"
+   ],
+   "watch": [
+    "Starts more than you finish",
+    "Puts off dull but important tasks",
+    "Promises things in the moment and forgets them later"
+   ],
+   "friends": "You collect friends easily and make them feel interesting. Close friends may wish you replied faster.",
+   "love": "You are affectionate and playful, and you like to keep discovering a person. Routine is the hard part, so agree on the few things that must not slip.",
+   "work": "You shine in creative, social and changing work. Pair up with somebody who likes checklists.",
+   "grow": "Pick one thing a week to finish completely, and let the rest wait."
+  },
+  "HHLH": {
+   "name": "The Trailblazer",
+   "tagline": "Has a vision, a deadline and little patience for delay.",
+   "overview": "You are bold, curious and driven. You enjoy a hard problem and will argue for the best answer, not the most polite one. You set high standards and expect others to meet them.",
+   "strengths": [
+    "Makes decisions when others hesitate",
+    "Gives honest and useful criticism",
+    "Combines big ideas with real follow-through",
+    "Defends a position well"
+   ],
+   "watch": [
+    "Can sound harsher than you mean to",
+    "Steps in when others move slowly",
+    "Treats a chat like a debate"
+   ],
+   "friends": "You like friends who push back and have opinions of their own. You show loyalty by solving problems, though some people just want to be heard.",
+   "love": "You are direct about what you want and invest in shared goals. Softness may not come first, so say the kind thing out loud.",
+   "work": "You suit building, leading and fixing things that others gave up on. You struggle under slow or vague management.",
+   "grow": "Ask one more question before giving your answer."
+  },
+  "HHLL": {
+   "name": "The Maverick",
+   "tagline": "Questions the rules, then tests what happens without them.",
+   "overview": "You are lively, inventive and hard to pin down. You enjoy debate, novelty and risk, and you see rules as suggestions. You get bored quickly and recover quickly.",
+   "strengths": [
+    "Thinks fast and speaks up",
+    "Finds unusual ways around a problem",
+    "Is comfortable with risk and change",
+    "Says what others are only thinking"
+   ],
+   "watch": [
+    "Argues for sport",
+    "Drops things once they stop being new",
+    "Can miss how your words landed"
+   ],
+   "friends": "You are great fun and never dull. You keep friends who can take a joke and give one back.",
+   "love": "You bring excitement and honesty. You need room to move, and a partner will need to know they can rely on you when it counts.",
+   "work": "You suit new ventures, selling, improvising and crises. Paperwork is your natural enemy.",
+   "grow": "Before you walk away from something, check whether it is finished or only boring."
+  },
+  "HLHH": {
+   "name": "The Cornerstone",
+   "tagline": "The one who remembers, arrives early and brings food.",
+   "overview": "You are sociable, caring and dependable. You value things that work and people who show up. Groups run better when you are in them, often because of things nobody saw you do.",
+   "strengths": [
+    "Looks after people in practical ways",
+    "Can be counted on, week after week",
+    "Brings groups together",
+    "Keeps traditions and plans alive"
+   ],
+   "watch": [
+    "Can be wary of new ways of doing things",
+    "Feels hurt when effort goes unnoticed",
+    "Avoids a needed argument to keep the peace"
+   ],
+   "friends": "You remember birthdays and turn up on moving day. You suit friends who value loyalty over novelty.",
+   "love": "You show love through care and steadiness. Say what you need as clearly as you notice what others need.",
+   "work": "You suit roles that serve people and need order: care, operations, events, managing a team.",
+   "grow": "Try one unfamiliar thing a month, and ask for thanks when you want it."
+  },
+  "HLHL": {
+   "name": "The Good Company",
+   "tagline": "Easy to be with, hard to rush.",
+   "overview": "You are warm, sociable and easy-going. You live in the present and enjoy people as they are. You prefer a good evening to a grand theory.",
+   "strengths": [
+    "Puts people at ease quickly",
+    "Forgives and moves on",
+    "Goes along happily with a change of plan",
+    "Finds fun in ordinary days"
+   ],
+   "watch": [
+    "Leaves planning to other people",
+    "Avoids difficult talks",
+    "Can lose track of long-term goals"
+   ],
+   "friends": "You are the friend everybody is glad to see. You keep things light, and good friends know you are there for the heavy days too.",
+   "love": "You are affectionate and easy-going. Talk about money, plans and chores before they become a problem.",
+   "work": "You suit hands-on work with people and variety. Long solo projects with distant deadlines are hard.",
+   "grow": "Write down the one thing that matters this month and tell somebody about it."
+  },
+  "HLLH": {
+   "name": "The Driver",
+   "tagline": "Knows what needs doing and who should be doing it.",
+   "overview": "You are energetic, practical and organised. You trust results more than talk, and you are happy to take charge. People always know where they stand with you.",
+   "strengths": [
+    "Gets things done on time",
+    "Makes clear and firm decisions",
+    "Deals with conflict directly",
+    "Sees through excuses"
+   ],
+   "watch": [
+    "Can overrule people without noticing",
+    "Dismisses ideas that seem impractical",
+    "Finds it hard to switch off"
+   ],
+   "friends": "You like doing things with friends more than analysing them. You are generous with effort, and blunt with advice.",
+   "love": "You are committed and protective, and you show it by handling things. Remember that a partner is not a project.",
+   "work": "You suit running things: operations, sales, building, competing. Endless discussion wears you out.",
+   "grow": "Once a day, let somebody else decide, and leave it decided."
+  },
+  "HLLL": {
+   "name": "The Livewire",
+   "tagline": "Acts first and has the better story afterwards.",
+   "overview": "You are bold, active and down to earth. You learn by doing, speak your mind and hate waiting. You are at your best when something is happening right now.",
+   "strengths": [
+    "Reacts fast when things go wrong",
+    "Is honest and hard to intimidate",
+    "Brings energy to a flat room",
+    "Learns by trying"
+   ],
+   "watch": [
+    "Jumps in before checking",
+    "Gets restless with rules and routine",
+    "Can be careless with other people's feelings"
+   ],
+   "friends": "You are up for anything and expect the same. Friends know you will turn up, even if the plan has changed twice.",
+   "love": "You are passionate and direct. Slow down for the quiet conversations, because they hold things together.",
+   "work": "You suit fast, physical or competitive work. Long meetings are torture.",
+   "grow": "Wait ten seconds before you hit send, buy or jump."
+  },
+  "LHHH": {
+   "name": "The Lantern",
+   "tagline": "Thinks deeply, cares quietly, and does what was promised.",
+   "overview": "You are thoughtful, imaginative and conscientious. You care about doing things well and doing them for a reason. You may say little in a group, but what you say is considered.",
+   "strengths": [
+    "Understands people and ideas in depth",
+    "Does careful, meaningful work",
+    "Keeps confidences and promises",
+    "Sees the long view"
+   ],
+   "watch": [
+    "Holds yourself to a painful standard",
+    "Keeps problems private for too long",
+    "Can be worn out by other people's needs"
+   ],
+   "friends": "You prefer a few close friends to a crowd. You are the one people come to with the real problem.",
+   "love": "You are devoted and attentive, and you want depth. Do not wait for your partner to guess what is wrong.",
+   "work": "You suit work with depth and purpose: research, writing, design, counselling, teaching.",
+   "grow": "Share the draft before it is perfect."
+  },
+  "LHHL": {
+   "name": "The Dreamer",
+   "tagline": "Has a whole world inside and a few lucky visitors.",
+   "overview": "You are gentle, imaginative and open-minded. You follow your interests where they lead and give others room to be themselves. Structure is not your strength, and you know it.",
+   "strengths": [
+    "Is original and creative",
+    "Listens without judging",
+    "Accepts people as they are",
+    "Finds meaning in small things"
+   ],
+   "watch": [
+    "Puts off decisions and chores",
+    "Avoids conflict until it is too late",
+    "Can drift away from the practical side"
+   ],
+   "friends": "You need friends who let you be quiet and who come and find you now and then. You repay them with rare understanding.",
+   "love": "You are tender and accepting. Say your needs plainly, and agree on who handles the boring things.",
+   "work": "You suit creative or caring work with freedom. Strict targets and constant interruptions wear you down.",
+   "grow": "Give one dream a date and a first step."
+  },
+  "LHLH": {
+   "name": "The Cartographer",
+   "tagline": "Maps the whole problem before taking a step.",
+   "overview": "You are independent, curious and exact. You trust evidence over opinion and would rather be right than popular. You can work alone on something hard for a very long time.",
+   "strengths": [
+    "Solves complex problems with patience",
+    "Plans several steps ahead",
+    "Is hard to fool or flatter",
+    "Works well without supervision"
+   ],
+   "watch": [
+    "Can seem cold when you are only concentrating",
+    "Corrects details that did not matter",
+    "Waits too long to ask for help"
+   ],
+   "friends": "You keep a small circle and value honesty and good conversation. Small talk is a tax you pay unwillingly.",
+   "love": "You are loyal and serious once committed. Tell your partner you care, because they cannot see your reasoning.",
+   "work": "You suit analysis, engineering, science and strategy. Office politics make little sense to you.",
+   "grow": "Explain what you are thinking a little earlier than feels ready."
+  },
+  "LHLL": {
+   "name": "The Wanderer",
+   "tagline": "Follows the question, not the timetable.",
+   "overview": "You are private, inventive and sceptical. You like ideas for their own sake and resist being told how to do things. You drift until something grabs you, and then nothing else exists.",
+   "strengths": [
+    "Thinks independently",
+    "Makes connections across subjects",
+    "Is comfortable being different",
+    "Learns fast when interested"
+   ],
+   "watch": [
+    "Leaves things half done",
+    "Forgets practical details and replies",
+    "Can dismiss feelings as noise"
+   ],
+   "friends": "You like friends who can go quiet for a month and pick up where you left off. A shared obsession helps.",
+   "love": "You need space and give it freely. Let your partner know that quiet does not mean gone.",
+   "work": "You suit open-ended problems and flexible hours. Routine supervision brings out your worst.",
+   "grow": "Set a finish line before you start, and make it a near one."
+  },
+  "LLHH": {
+   "name": "The Keeper",
+   "tagline": "Quietly holds everything together.",
+   "overview": "You are kind, steady and careful. You value what has been shown to work, and you take duties seriously. You rarely ask for attention, and people often realise your worth late.",
+   "strengths": [
+    "Is patient and dependable",
+    "Gets the details right",
+    "Supports people without fuss",
+    "Stays loyal for the long term"
+   ],
+   "watch": [
+    "Takes on too much without saying so",
+    "Prefers not to change a plan",
+    "Undersells your own work"
+   ],
+   "friends": "You keep old friends for decades. You would rather help than talk about helping.",
+   "love": "You are faithful, considerate and practical. Speak up early, because resentment grows in silence.",
+   "work": "You suit careful work that matters to somebody: health, administration, craft, finance, support.",
+   "grow": "Say no once this week without giving a reason."
+  },
+  "LLHL": {
+   "name": "The Harbour",
+   "tagline": "A soft place for other people to land.",
+   "overview": "You are gentle, modest and easy-going. You take life as it comes and do not need to be the centre of anything. People feel at ease around you because you ask so little of them.",
+   "strengths": [
+    "Is kind without keeping score",
+    "Stays easy-going when plans fall apart",
+    "Listens well",
+    "Enjoys simple things"
+   ],
+   "watch": [
+    "Lets others decide too often",
+    "Delays things that need effort",
+    "Hides dissatisfaction"
+   ],
+   "friends": "You are low-maintenance company. Friends may need reminding that you would like to be asked, too.",
+   "love": "You are warm and undemanding. Make sure your partner knows what you want, not only what you will accept.",
+   "work": "You suit steady, friendly workplaces with little pressure. Competition does nothing for you.",
+   "grow": "Choose first next time somebody asks where to eat."
+  },
+  "LLLH": {
+   "name": "The Watchmaker",
+   "tagline": "Says little, does it properly, does it once.",
+   "overview": "You are reserved, practical and precise. You respect skill and distrust hype. If you say it will be done on Tuesday, it will be done on Tuesday.",
+   "strengths": [
+    "Is thorough and accurate",
+    "Sticks to the facts",
+    "Works steadily without praise",
+    "Keeps clear boundaries"
+   ],
+   "watch": [
+    "Can be rigid about the right way",
+    "Comes across as distant",
+    "Dismisses new ideas too quickly"
+   ],
+   "friends": "You prefer doing things side by side to talking face to face. The friends you have, you keep.",
+   "love": "You show love by being reliable. Put it into words sometimes, even if it feels obvious.",
+   "work": "You suit technical, financial and hands-on work with clear standards. Vague goals frustrate you.",
+   "grow": "When you hear a new idea, find one good thing in it before the flaw."
+  },
+  "LLLL": {
+   "name": "The Free Agent",
+   "tagline": "Needs little, owes little, does it their own way.",
+   "overview": "You are independent, down to earth and hard to impress. You do not chase approval and dislike being managed. You act when there is a reason to, and not before.",
+   "strengths": [
+    "Is self-reliant",
+    "Does not get drawn into drama",
+    "Gives straight answers",
+    "Improvises with what is at hand"
+   ],
+   "watch": [
+    "Can seem uninterested",
+    "Lets commitments slide",
+    "Shuts people out when annoyed"
+   ],
+   "friends": "You like easy friendships with no obligations. Now and then, be the one who calls first.",
+   "love": "You value freedom and honesty. A partner will need clear signs that they matter to you.",
+   "work": "You suit practical work with independence. Close supervision and forced fun are the worst of both worlds.",
+   "grow": "Pick one person or project and be stubbornly reliable about it."
+  }
+ },
+ "stress": {
+  "H": "You feel stress early and strongly. That makes you alert to trouble, and it can also keep you awake. Name the worry, write down the next step, and give your body time to settle.",
+  "L": "You stay steady when things go wrong, and people may lean on you for it. The risk is missing early warning signs, in yourself or in others who are struggling."
+ },
+ "pairs": {
+  "E": {
+   "name": "Social energy",
+   "high": "You both get energy from people, so your life together will be busy. Protect some quiet time.",
+   "low": "You both like it calm, so nobody has to explain wanting a night in. Take turns making plans, or none will be made.",
+   "differ": "{high} wants more company than {low}. Agree that going out alone, or staying in alone, is fine."
+  },
+  "O": {
+   "name": "Curiosity",
+   "high": "You both like new ideas and will rarely run out of things to talk about.",
+   "low": "You both prefer the practical and familiar, so everyday choices are easy.",
+   "differ": "{high} wants something new and {low} wants what works. Take turns choosing."
+  },
+  "A": {
+   "name": "Warmth",
+   "high": "You are both considerate. Watch out for problems that neither of you mentions.",
+   "low": "You are both direct, so you will know where you stand. Arguments can heat up fast.",
+   "differ": "{low} says it straight and {high} feels it. Agree on how to disagree before you need to."
+  },
+  "C": {
+   "name": "Order",
+   "high": "You both plan ahead and keep your word. Leave room for a day with no plan.",
+   "low": "You are both relaxed about plans. Decide who pays the bills on time.",
+   "differ": "{high} likes a plan and {low} likes to see what happens. Agree on which few things must be on time."
+  },
+  "N": {
+   "name": "Stress",
+   "high": "You both feel stress strongly and can set each other off. Agree on a way to pause.",
+   "low": "You are both steady under pressure. Remember to ask how the other is really doing.",
+   "differ": "{high} feels stress sooner than {low}. Calm helps, but \"calm down\" does not."
+  }
+ }
+}

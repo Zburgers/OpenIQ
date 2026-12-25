@@ -3,14 +3,21 @@ import assert from 'node:assert/strict';
 import { TASKS } from '../index.js';
 
 describe('TASKS registry', () => {
-  it('lists the three tasks with lazy loaders', () => {
-    assert.equal(TASKS.length, 3);
-    assert.deepEqual(TASKS.map((t) => t.id), ['digit-span', 'symbol-match', 'rotation']);
+  it('lists the tests with what a score means', () => {
+    assert.equal(new Set(TASKS.map((t) => t.id)).size, 9);
     for (const t of TASKS) {
-      assert.ok(t.title && t.blurb);
+      assert.ok(t.title && t.blurb && t.area);
+      assert.ok(['high', 'low'].includes(t.better));
+      assert.match(t.score(12), /12/);
       assert.ok(Number.isFinite(t.minutes));
       assert.equal(typeof t.load, 'function');
     }
+  });
+  it('agrees with the server about the tests and which way is better', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const source = await readFile(new URL('../../../openiq_app/people.py', import.meta.url), 'utf8');
+    const server = Object.fromEntries([...source.match(/TASKS = \{([^}]*)\}/)[1].matchAll(/"([^"]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+    assert.deepEqual(server, Object.fromEntries(TASKS.map((t) => [t.id, t.better])));
   });
   it('every loader resolves to a module exporting run', async () => {
     for (const t of TASKS) {

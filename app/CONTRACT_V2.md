@@ -133,4 +133,24 @@ to one profile. Results saved before v0.3 are moved into a profile called "Me" o
 ## Without the puzzle files (v0.3)
 
 If the OMIB files are missing and cannot be downloaded, the server starts with form `none`: `n_scored` is 0,
-`POST /api/sessions` answers 503 `puzzles_missing`, and the extra tasks stay closed because they are saved with a reasoning session. `./openiq --dev` still stops with an error.
+`POST /api/sessions` answers 503 `puzzles_missing`, and everything else works. `./openiq --dev` still stops with an error.
+
+## Types, tests and people (v0.4)
+
+| Call | Body or result |
+|---|---|
+| `GET /api/types`, `GET /api/types/{key}` | The sixteen types. `key` is four letters, H or L, for extraversion, openness, agreeableness, conscientiousness |
+| `GET /api/personality/results/{id}` | Adds `type`: the type's text, `near` (types across a close line), `stress` and `matches` |
+| `GET /api/tasks`, `POST /api/tasks/{task_id}` | Cognitive test results of the active profile. Body: `{task_version, seed, score, summary, trials, profile_id?}`. Replaces `POST /api/sessions/{sid}/tasks/{task_id}` |
+| `GET /api/people` | `{me, tasks, people, pairs}`. Only profiles that joined, and friends added by code |
+| `POST /api/people/join` `{iq, tasks}`, `DELETE /api/people/join` | Join, change what is shown, or leave. Needs a personality result |
+| `GET /api/people/code`, `POST /api/people/import` `{code}` | Own card as a code; add a card or a rating |
+| `GET /api/people/compare/{a}/{b}` | `{people, rates: {love, friends, work}, notes}` |
+| `GET /api/people/statements`, `POST /api/people/{id}/rating` `{answers}` | 20 answers from 1 to 5. Returns a `code` to send back if the person is on another computer |
+| `DELETE /api/people/friends/{id}` | Remove a friend and the ratings that involve them |
+
+- A code is `OIQ1-` and base64url of a CRC-32 and JSON. It is not signed or encrypted. Everything in it is untrusted:
+  every field is type-checked and range-checked, and unknown fields are dropped.
+- The IQ on a card comes from the first finished sitting. Test scores are each person's best.
+- Codes and cards never hold answers, item content or facet scores.
+- The better direction for each test is in both `people.py` and `tasks/index.js`; a test keeps them equal.

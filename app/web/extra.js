@@ -1,42 +1,53 @@
-// The optional extra tasks. Raw results only, saved with the latest reasoning session.
-import { post, sessionPath } from "./api.js";
-import { getReport, overview } from "./data.js";
+// The short cognitive tests. Raw results only: there is no comparison group for them.
+import { call, post } from "./api.js";
+import { currentProfile } from "./data.js";
 import { h, primary } from "./dom.js";
-import { facts, go, link, onLeave, page, primaryLink, reason, show } from "./ui.js";
+import { facts, go, link, onLeave, page, primaryLink, reason, section, sheet, show, when } from "./ui.js";
 import { TASKS } from "./tasks/index.js";
 
 export { TASKS };
+export const taskById = (id) => TASKS.find((t) => t.id === id);
+
+/** Best and latest result for each test, from newest-first rows. */
+export function taskRecord(rows, task) {
+  const mine = rows.filter((r) => r.task === task.id);
+  if (!mine.length) return null;
+  const scores = mine.map((r) => r.score);
+  return { best: (task.better === "high" ? Math.max : Math.min)(...scores), latest: mine[0], times: mine.length };
+}
 
 export async function tasks(alive) {
-  const { latestSid } = await overview();
-  const done = latestSid ? (await getReport(latestSid)).experimental_tasks ?? {} : {};
+  const rows = await call("/tasks");
   if (!alive()) return;
-  show(page(
-    h("h1", {}, "Extra tasks"),
-    h("p", { class: "lead" }, "Three short tasks, for interest. They show raw results only and do not change your estimated IQ."),
-    !latestSid && h("div", { class: "panel" },
-      h("p", {}, "These open after the reasoning test, because their results are saved with it."),
-      h("div", {}, primaryLink("Go to the reasoning test", "test"))),
-    TASKS.map((task) => h("section", {},
-      h("h2", {}, task.title),
-      h("p", {}, `${task.blurb} About ${task.minutes} minutes.`),
-      done[task.id]?.summary && facts(Object.entries(done[task.id].summary)),
-      latestSid && h("div", {}, link(done[task.id] ? "Run again" : "Start", `tasks/${task.id}`)))),
-  ), { title: "Extra tasks" });
+  const areas = [...new Set(TASKS.map((t) => t.area))];
+  show(sheet(
+    h("div", { class: "hero" },
+      h("h1", {}, "Cognitive tests"),
+      h("p", { class: "lead" }, "Nine short tests of memory, speed, focus and reasoning. Take them in any order, as often as you like."),
+      h("p", {}, "They show raw results. Nobody has measured what is average for these versions, so compare with yourself and your group. They never change your estimated IQ.")),
+    areas.map((area) => section(area, h("ul", { class: "tests" }, TASKS.filter((t) => t.area === area).map((task) => {
+      const record = taskRecord(rows, task);
+      return h("li", {},
+        h("div", {},
+          h("h3", {}, task.title),
+          h("p", {}, `${task.blurb} About ${task.minutes} minutes.`),
+          record && h("p", { class: "small muted" }, `Best: ${task.score(record.best)}. Last: ${task.score(record.latest.score)}, ${when(record.latest.completed_at_ist)}.`)),
+        link(record ? "Run again" : "Start", `tasks/${task.id}`, { "aria-label": `${record ? "Run again" : "Start"}: ${task.title}` }));
+    })))),
+  ), { title: "Cognitive tests" });
 }
 
 export async function runTask(alive, id) {
-  const task = TASKS.find((t) => t.id === id);
-  const { latestSid } = await overview();
-  if (!alive()) return;
-  if (!task || !latestSid) return go("tasks", { replace: true });
+  const task = taskById(id);
+  if (!task) return go("tasks", { replace: true });
+  const owner = currentProfile();
   if (!document.querySelector("link[data-tasks]")) {
     document.head.append(h("link", { rel: "stylesheet", href: "tasks/tasks.css", "data-tasks": true }));
   }
   const controller = new AbortController();
   const stage = h("div", { id: "task-stage" }, h("p", { class: "muted" }, "Loading"));
   show(page(h("h1", { class: "sr-only" }, task.title), stage),
-    { title: task.title, status: task.title, focus: true, action: link("Stop task", "tasks", { class: "btn btn-quiet" }) });
+    { title: task.title, status: task.title, focus: true, action: link("Stop test", "tasks", { class: "btn btn-quiet" }) });
   onLeave(() => controller.abort());
 
   let outcome;
@@ -49,34 +60,35 @@ export async function runTask(alive, id) {
   } catch (err) {
     if (controller.signal.aborted) return;
     console.error(err);
-    stage.replaceChildren(h("p", {}, "This task stopped because of an error. Nothing was saved."),
-      primaryLink("Back to extra tasks", "tasks"));
+    stage.replaceChildren(h("p", {}, "This test stopped because of an error. Nothing was saved."),
+      primaryLink("Back to the tests", "tasks"));
     return;
   }
-  if (controller.signal.aborted || !outcome) return;
-  showOutcome(task, latestSid, outcome);
+  if (controller.signal.aborted || !outcome || !alive()) return;
+  showOutcome(task, owner, outcome);
 }
 
-function showOutcome(task, sid, outcome) {
+function showOutcome(task, owner, outcome) {
   const status = h("p", { role: "status" });
   const retry = primary("Try saving again", save, { hidden: true });
   async function save() {
     retry.hidden = true;
     status.textContent = "Saving";
     try {
-      await post(`${sessionPath(sid)}/tasks/${encodeURIComponent(task.id)}`, outcome);
-      status.textContent = "Saved with your reasoning session.";
+      await post(`/tasks/${task.id}`, { ...outcome, profile_id: owner });
+      status.textContent = "Saved to your history.";
     } catch (err) {
       status.textContent = `${reason(err)} This result is not saved yet.`;
       retry.hidden = false;
     }
   }
   show(page(
-    h("h1", {}, `${task.title}: raw result`),
-    h("p", {}, "This task is uncalibrated. It does not affect your estimated IQ."),
+    h("p", { class: "muted" }, task.title),
+    h("h1", { class: "score" }, task.score(outcome.score)),
     h("div", { class: "panel" }, facts(Object.entries(outcome.summary))),
     status,
-    h("div", { class: "row" }, retry, link("Back to extra tasks", "tasks")),
+    h("div", { class: "row" }, retry, link("Run again", `tasks/${task.id}`, { onclick: (e) => { e.preventDefault(); go(`tasks/${task.id}`); } }),
+      link("All tests", "tasks"), link("Group leaderboards", "people")),
   ), { title: task.title });
   save();
 }

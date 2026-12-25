@@ -116,3 +116,7 @@ MaRs-IB (Study 001) and OMIB were calibrated on different samples, with differen
 ## Status
 
 Sources, file inventory, checksums, and payload structure are mapped and locally verified. No model was fit in this bootstrap: no 2PL refit, no MCMC, no MaRs comparison has been executed, and no Study 002 numerical result is claimed.
+
+## Update, 26 December 2026
+
+The OSF project now asks for a sign-in. The project owner decided to host an unchanged copy of the six files at the `omib-files-1` release, relying on the GPLv3 statement in the paper's abstract, because the OSF licence field was empty. The bundle's checksum is pinned in `app/openiq_app/config.py`, and each file is still checked against the table above. See `external/OMIB_NOTICE.md`.

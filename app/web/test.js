@@ -95,14 +95,13 @@ export async function testStart(current) {
 function showMissing() {
   show(page(
     h("h1", {}, "The puzzles are not installed"),
-    h("p", { class: "lead" }, "The reasoning test uses the Open Matrices Item Bank. Its files are not part of OpenIQ, and OpenIQ could not download them."),
+    h("p", { class: "lead" }, "The reasoning test uses the Open Matrices Item Bank. OpenIQ tried to download its files and could not."),
     h("section", {},
       h("h2", {}, "How to add them"),
       h("ol", {},
-        h("li", {}, "Get the files from the authors: ", h("a", { href: "https://osf.io/4km79/", rel: "noreferrer", target: "_blank" }, "osf.io/4km79"), ". The site may ask you to sign in or request access."),
-        h("li", {}, "Put them in external/downloads/omib/ inside the OpenIQ folder. The README lists the four file names."),
-        h("li", {}, "Start OpenIQ again. It checks the files and builds the test."))),
-    h("p", {}, "The personality questionnaire works without them."),
+        h("li", {}, "Check your internet connection."),
+        h("li", {}, "Stop OpenIQ and start it again. It downloads the files, checks them and builds the test."))),
+    h("p", {}, "Everything else works without them."),
     h("div", { class: "row" }, primaryLink("Go to the personality questionnaire", "personality"), link("Home", ""))),
   { title: "Reasoning test" });
 }

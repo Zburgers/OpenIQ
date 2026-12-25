@@ -5,9 +5,8 @@ import { button, h } from "./dom.js";
 import { domainRow } from "./personality.js";
 import { IQ_CAVEAT, IQ_NAME, iqHero, limitNote, noEstimate, range } from "./result.js";
 import { facts, page, primaryLink, saveFile, section, sheet, show, when } from "./ui.js";
-import { TASKS } from "./tasks/index.js";
-
-const taskTitle = (id) => TASKS.find((t) => t.id === id)?.title ?? id;
+import { TASKS, taskRecord } from "./extra.js";
+import { typeLink } from "./types.js";
 
 export async function profile(alive) {
   const seen = await overview();
@@ -17,14 +16,14 @@ export async function profile(alive) {
     seen.personality[0] ? getPersonality(seen.personality[0].id) : null,
   ]);
   if (!alive()) return;
-  if (!reasoning && !personality) {
+  if (!reasoning && !personality && !seen.tasks.length) {
     return show(page(
       h("h1", {}, "Your summary"),
       h("p", { class: "lead" }, "Nothing here yet. It fills in as you finish each step."),
       h("div", {}, primaryLink("Go to the steps", ""))), { title: "Summary" });
   }
-  const all = { reasoning, personality };
-  const extra = Object.entries(reasoning?.experimental_tasks ?? {}).filter(([, t]) => t?.summary);
+  const all = { reasoning, personality, cognitive_tests: seen.tasks };
+  const done = TASKS.map((t) => [t, taskRecord(seen.tasks, t)]).filter(([, r]) => r);
   const drivers = reasoning?.insights?.drivers ?? [];
   show(sheet(
     h("div", { class: "hero" },
@@ -36,12 +35,13 @@ export async function profile(alive) {
       drivers.length > 0 && h("ul", {}, drivers.map((d) => h("li", {}, h("strong", {}, `${d.title}. `), d.detail))),
       h("p", { class: "small muted" }, `${reasoning.descriptive.n_correct} of ${reasoning.descriptive.n_observed} right. Completed ${when(reasoning.completed_at_ist)}. Form ${reasoning.versions.form_id}.`)),
     personality && section("Personality",
+      personality.type && [h("p", { class: "lead" }, typeLink(personality.type), `. ${personality.type.tagline}`), h("p", {}, personality.type.overview)],
       personality.highlights?.length > 0 && h("ul", {}, personality.highlights.map((t) => h("li", {}, t))),
       h("div", {}, personality.domains.map((d) => domainRow(d, { facets: false }))),
       h("p", { class: "small muted" }, `Percentiles, where 50 is the middle of the comparison group. ${personality.reference?.text ?? ""} Completed ${when(personality.completed_at_ist)}.`)),
-    extra.length > 0 && section("Extra tasks",
-      h("p", { class: "small muted" }, "Raw results. They are uncalibrated and do not affect the estimate."),
-      extra.map(([id, t]) => [h("h3", {}, taskTitle(id)), facts(Object.entries(t.summary))])),
+    done.length > 0 && section("Cognitive tests",
+      h("p", { class: "small muted" }, "Your best of each. Raw results, with no comparison group. They do not affect the estimated IQ."),
+      facts(done.map(([t, r]) => [t.title, t.score(r.best)]))),
     h("div", { class: "row no-print" },
       button("Print", () => window.print()),
       button("Download Markdown", () => saveFile("openiq-summary.md", "text/markdown", markdown(all, name))),
@@ -49,7 +49,7 @@ export async function profile(alive) {
   ), { title: "Summary" });
 }
 
-function markdown({ reasoning, personality }, name) {
+function markdown({ reasoning, personality, cognitive_tests: tests }, name) {
   const out = [`# OpenIQ summary for ${name}`, ""];
   if (reasoning) {
     const { iq, insights, descriptive: d } = reasoning;
@@ -64,7 +64,10 @@ function markdown({ reasoning, personality }, name) {
     out.push(`${d.n_correct} of ${d.n_observed} right. Completed ${when(reasoning.completed_at_ist)}. Form ${reasoning.versions.form_id}.`, "");
   }
   if (personality) {
-    out.push("## Personality", "", ...(personality.highlights ?? []).map((t) => `- ${t}`), "",
+    const t = personality.type;
+    out.push("## Personality", "");
+    if (t) out.push(`**${t.name}** (${t.traits.join(", ").toLowerCase()}). ${t.overview}`, "");
+    out.push(...(personality.highlights ?? []).map((t) => `- ${t}`), "",
       "| Domain or facet | Percentile |", "|---|---|");
     for (const p of personality.domains) {
       out.push(`| **${p.name}** | ${Math.round(p.percentile)} |`);
@@ -72,12 +75,9 @@ function markdown({ reasoning, personality }, name) {
     }
     out.push("", personality.reference?.text ?? "", "", `Completed ${when(personality.completed_at_ist)}.`, "");
   }
-  const extra = Object.entries(reasoning?.experimental_tasks ?? {}).filter(([, t]) => t?.summary);
-  if (extra.length) {
-    out.push("## Extra tasks", "", "Raw results. Uncalibrated.", "");
-    for (const [id, t] of extra) {
-      out.push(`### ${taskTitle(id)}`, "", ...Object.entries(t.summary).map(([k, v]) => `- ${k}: ${v}`), "");
-    }
+  const done = TASKS.map((t) => [t, taskRecord(tests, t)]).filter(([, r]) => r);
+  if (done.length) {
+    out.push("## Cognitive tests", "", "Best of each. Raw results, with no comparison group.", "", ...done.map(([t, r]) => `- ${t.title}: ${t.score(r.best)}`), "");
   }
   const limits = [...(reasoning?.limitations ?? []), ...(personality?.limitations ?? [])];
   if (limits.length) out.push("## Limitations", "", ...limits.map((t) => `- ${t}`), "");

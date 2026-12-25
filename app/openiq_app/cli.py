@@ -14,6 +14,7 @@ def ensure_forms(form_id):
     """Build the private forms if the chosen one is missing. Built forms need no source files."""
     needed = (f"{form_id}.json", f"{form_id}.summary.json", "elements.json", "features.json")
     if not all((FORMS / name).is_file() for name in needed):
+        print("Getting the puzzle files and building the test. This happens once.", file=sys.stderr)
         fetch_all()
         build_forms()
 

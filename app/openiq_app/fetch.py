@@ -1,14 +1,16 @@
 """Download the pinned OMIB inputs from OSF. Standard library only."""
 
 from hashlib import sha256
+from io import BytesIO
 import os
 from pathlib import Path
 import shutil
 import tempfile
 import urllib.error
 import urllib.request
+import zipfile
 
-from .config import UPSTREAM, UPSTREAM_MAP
+from .config import BUNDLE_SHA256, BUNDLE_URL, UPSTREAM, UPSTREAM_MAP
 from .forms import INPUTS
 
 
@@ -16,12 +18,11 @@ class FetchError(ValueError):
     pass
 
 
-# Seen on 2026-12-25: every OMIB link led to a sign-in page. The licence of the data
-# files is unresolved, so OpenIQ does not mirror them or look for another route.
+# Seen on 2026-12-25: every OMIB link led to a sign-in page. OpenIQ hosts a copy of the
+# files under the licence the authors gave in the paper (GPLv3). See external/OMIB_NOTICE.md.
 CLOSED = (
-    "The OMIB project on OSF no longer offers these files without signing in. "
-    "If you already have the original files, put them in external/downloads/omib/ and start again. "
-    "Otherwise ask the authors for access: https://osf.io/4km79/"
+    "Could not download the puzzle files. OpenIQ's own copy was not reachable, and the authors' site asks for a sign-in. "
+    "Check your connection and start again, or put the original files in external/downloads/omib/."
 )
 
 
@@ -42,9 +43,13 @@ def expected_files(map_path=UPSTREAM_MAP):
     return expected
 
 
+# Per address and per read, not for the whole file. A host with one dead address moves on to the next quickly.
+TIMEOUT = 6
+
+
 def _download(url, temp_file):
     try:
-        with urllib.request.urlopen(url, timeout=60) as response, open(temp_file, "wb") as out:
+        with urllib.request.urlopen(url, timeout=TIMEOUT) as response, open(temp_file, "wb") as out:
             if response.headers.get_content_type() == "text/html":
                 raise FetchError(CLOSED)
             shutil.copyfileobj(response, out)
@@ -86,5 +91,30 @@ def fetch_files(expected, dest=UPSTREAM):
     return summaries
 
 
+def fetch_bundle(expected, dest=UPSTREAM, url=BUNDLE_URL, sha=BUNDLE_SHA256):
+    """Fetch every missing file from OpenIQ's copy of the item bank. Files already present are never touched."""
+    dest = Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    if all((dest / name).is_file() for name in INPUTS):
+        return fetch_files(expected, dest)  # only verifies
+    with tempfile.TemporaryDirectory(dir=dest, prefix=".fetch-") as folder:
+        packed = Path(folder) / "bundle.zip"
+        _download(url, packed)
+        data = packed.read_bytes()
+        if digest(data) != sha:
+            raise FetchError("The downloaded puzzle files do not match the pinned SHA-256; they were discarded")
+        with zipfile.ZipFile(BytesIO(data)) as bundle:
+            for name in INPUTS:
+                if not (dest / name).exists():
+                    part = Path(folder) / "part"
+                    part.write_bytes(bundle.read(name))
+                    part.replace(dest / name)
+    return fetch_files(expected, dest)
+
+
 def fetch_all(dest=UPSTREAM, map_path=UPSTREAM_MAP):
-    return fetch_files(expected_files(map_path), dest)
+    expected = expected_files(map_path)
+    try:
+        return fetch_bundle(expected, dest)
+    except FetchError:
+        return fetch_files(expected, dest)

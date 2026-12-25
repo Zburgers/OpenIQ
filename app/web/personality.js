@@ -4,6 +4,7 @@ import { percentileBar } from "./charts.js";
 import { currentProfile, getPersonality, loadMeta, personalityKey } from "./data.js";
 import { button, h, primary } from "./dom.js";
 import { savingAs } from "./test.js";
+import { TYPE_NOTE, typeHero, typeLink, typeSections } from "./types.js";
 import {
   aliveCheck, announce, confirmDialog, details, doi, duration, facts, go, guarded, keepDraft, link, onLeave, ordinal,
   page, primaryLink, reason, section, sheet, show, when,
@@ -47,7 +48,7 @@ export async function intro(alive) {
   });
   show(page(
     h("h1", {}, "Personality"),
-    h("p", { class: "lead" }, `${bank.items.length} short statements. Say how accurately each one describes you.`),
+    h("p", { class: "lead" }, `${bank.items.length} short statements. Say how accurately each one describes you, and get your type, your strengths and who you fit with.`),
     savingAs(profile.name),
     h("section", {},
       h("h2", {}, "Before you start"),
@@ -187,9 +188,16 @@ export async function personalityResult(alive, id) {
   if (!alive()) return;
   show(sheet(
     h("div", { class: "hero" },
-      h("h1", {}, "Your personality profile"),
+      r.type ? [h("p", { class: "muted" }, "Your personality type"), typeHero(r.type)] : h("h1", {}, "Your personality profile"),
+      r.type?.near.length > 0 && h("p", { class: "remark" }, "You are close to the middle on ",
+        r.type.near.map((n, i) => [i > 0 && (i === r.type.near.length - 1 ? " and " : ", "), `${n.sides[0].toLowerCase()} or ${n.sides[1].toLowerCase()}`]),
+        ". These may fit you just as well: ", r.type.near.map((n, i) => [i > 0 && ", ", typeLink(n.type)]), "."),
+      r.type && h("div", { class: "row" }, primaryLink("Compare with other people", "people"), link("See all sixteen types", "types"))),
+    r.type && typeSections(r.type, { stress: r.type.stress, mine: true }),
+    section("What stands out",
       r.highlights?.length > 0 && h("ul", { class: "highlights" }, r.highlights.map((t) => h("li", {}, t)))),
     section("Five domains",
+      r.type && h("p", { class: "small muted" }, TYPE_NOTE),
       h("p", { class: "small muted" }, "Each number is a percentile. 70 means higher than about 70 in 100 people in the comparison group. The mark on each bar is 50, the middle. Higher is not better."),
       r.domains.map((d) => domainRow(d))),
     r.reference && section("Who you are compared with",

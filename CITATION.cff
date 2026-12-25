@@ -4,7 +4,7 @@ title: "OpenIQ: an open, local reasoning test and personality profile"
 type: software
 authors:
   - name: OpenIQ contributors
-version: 0.3.0
+version: 0.4.0
 date-released: 2026-12-26
 license: MIT
 repository-code: https://github.com/Zburgers/OpenIQ

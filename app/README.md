@@ -6,9 +6,8 @@ missing, builds the forms when missing, serves, and opens the browser);
 `./openiq --dev` uses the development form. Run these commands from the
 repository root for the individual steps.
 
-- `openiq-app fetch` (or `make fetch`) downloads the four pinned OMIB files
-  the builder needs into `external/downloads/omib/`, verifying SHA-256. OSF asks
-  for a sign-in as of December 2026, so this works only if access reopens.
+- `openiq-app fetch` (or `make fetch`) downloads OpenIQ's copy of the OMIB files into
+  `external/downloads/omib/` and verifies SHA-256. If that fails it tries the authors' site.
   Files already present are skipped; an existing file that does not match
   is preserved and reported, never overwritten.
 - `make test-forms` verifies the source files and builds the sealed, development
@@ -21,7 +20,7 @@ repository root for the individual steps.
 - `make app-test` runs the server tests with development items.
 - `make form-check` checks the sealed form by hash and count, without showing items.
 
-Without the puzzle files `./openiq` starts with the reasoning test and extra tasks off and
+Without the puzzle files `./openiq` starts with the reasoning test off and
 everything else on. The development form still needs them.
 
 Each person gets a profile, and sessions and results belong to one profile.

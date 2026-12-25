@@ -10,6 +10,7 @@ const holds = (p) => {
   const parts = [
     p.n_reasoning && plural(p.n_reasoning, "reasoning test"),
     p.n_personality && plural(p.n_personality, "personality result"),
+    p.n_tasks && plural(p.n_tasks, "cognitive test"),
     p.unfinished && "one unfinished test",
   ].filter(Boolean);
   return parts.length ? parts.join(", ") : "Nothing saved yet";
@@ -31,7 +32,7 @@ export async function profiles(alive) {
   };
 
   async function remove(p) {
-    const empty = !p.n_reasoning && !p.n_personality && !p.unfinished;
+    const empty = !p.n_reasoning && !p.n_personality && !p.n_tasks && !p.unfinished;
     const text = empty ? "It has nothing saved in it."
       : `This permanently deletes ${holds(p)}. It cannot be undone.`;
     if (!await confirmDialog(`Delete ${p.name}?`, text, "Delete", "Keep it")) return;

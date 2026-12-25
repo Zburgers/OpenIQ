@@ -20,7 +20,6 @@ REPORT_KEYS = {
     "quality", "information", "experimental_tasks", "limitations", "completed_at_ist",
     "iq", "insights", "trace",
 }
-TASK = {"task_version": "1", "seed": 7, "summary": {"trials": 1}, "trials": [{"correct": True}]}
 
 
 def make_client(db):
@@ -114,14 +113,12 @@ def test_full_session(client):
     assert report["trace"][-1]["se_after"] == report["score"]["se_eap"]
     assert report["trace"][-1]["iq_after"] == report["iq"]["estimate"]
     assert client.get("/api/meta").json()["completed_sessions"] == 1
-    assert client.post(path + "/tasks/digit-span", json=TASK).json() == {"ok": True}
     report = client.get(path + "/report").json()
-    assert report["experimental_tasks"] == {"digit-span": TASK}
     markdown = client.get(path + "/report.md")
     assert markdown.status_code == 200
     assert markdown.headers["content-disposition"] == 'attachment; filename="openiq-report.md"'
     assert "## Test information" in markdown.text and "2,572" in markdown.text and "2,561" in markdown.text
-    assert '"digit-span"' in markdown.text
+    assert "Optional tasks" not in markdown.text
     subsequent, _ = start(client)
     finish(client, subsequent)
     assert client.get(subsequent + "/report").json()["quality"]["prior_completed_sessions"] == 1
@@ -203,7 +200,6 @@ def test_report_requires_completion(client):
     assert client.get(path + "/timeline").status_code == 409
     assert client.get(path + "/review").status_code == 409
     assert client.get(path + "/review/1.svg").status_code == 409
-    assert client.post(path + "/tasks/digit-span", json=TASK).status_code == 409
 
 
 def test_score_ignores_time_device_and_focus(client):
@@ -316,8 +312,6 @@ def test_review_timeline_and_results(client, db):
     assert timeline[5]["detail"] == "Item 1, 1.4 s"
     assert all(set(entry) == {"at_ist", "event", "detail"} for entry in timeline)
     assert all(entry["at_ist"].endswith("+05:30") for entry in timeline)
-    assert client.post(path + "/tasks/digit-span", json=TASK).status_code == 200
-    assert client.get(path + "/timeline").json()[-1]["event"] == "task"
     review = client.get(path + "/review").json()
     assert review[0] == {
         "n": 1, "stem_url": path + "/review/1.svg", "response": response,
@@ -428,7 +422,7 @@ def test_personality_routes(client, monkeypatch):
     assert set(detail["reference"]) == {"text", "n", "citation", "doi"}
     assert client.get("/api/personality/results/missing").status_code == 404
     assert client.get("/api/results").json()["personality"] == [{
-        "id": result_id, "completed_at_ist": detail["completed_at_ist"], "domains": sample["domains"],
+        "id": result_id, "completed_at_ist": detail["completed_at_ist"], "domains": sample["domains"], "type": None,
     }]
 
 
