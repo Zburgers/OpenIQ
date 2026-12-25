@@ -1,0 +1,141 @@
+/* Task-only styles. Colours and buttons come from the page
+   (--bg --surface --text --muted --line --accent --accent-text --radius
+   and the .btn / .btn-primary classes); this file adds layout only. */
+
+.task {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 1rem;
+  color: var(--text, #111);
+  background: var(--bg, #fff);
+}
+
+/* 44px minimum touch targets, page colours win. */
+.task button {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 1rem;
+  padding: 0.5rem 1rem;
+}
+
+.task :focus-visible {
+  outline: 3px solid var(--accent, #005fcc);
+  outline-offset: 2px;
+}
+
+.task-instructions p,
+.task-done p {
+  line-height: 1.5;
+}
+
+.task-muted {
+  color: var(--muted, #555);
+}
+
+.task-digit-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 8rem;
+  margin: 1rem 0;
+  border: 1px solid var(--line, #ccc);
+  border-radius: var(--radius, 8px);
+  background: var(--surface, #f6f6f6);
+}
+
+.task-digit {
+  font-size: 4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-recall-row {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.task-recall-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 1.25rem;
+  padding: 0.5rem;
+  color: var(--text, #111);
+  background: var(--bg, #fff);
+  border: 1px solid var(--line, #ccc);
+  border-radius: var(--radius, 8px);
+}
+
+.task-choice-row {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.task-choice-row button {
+  flex: 1;
+}
+
+.task-symbol-targets,
+.task-symbol-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line, #ccc);
+  border-radius: var(--radius, 8px);
+  background: var(--surface, #f6f6f6);
+}
+
+.task-symbol-targets svg,
+.task-symbol-row svg {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+}
+
+.task-rotation-pair {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line, #ccc);
+  border-radius: var(--radius, 8px);
+  background: var(--surface, #f6f6f6);
+}
+
+.task-rotation-pair svg {
+  width: 8rem;
+  height: 8rem;
+  flex: 0 0 auto;
+}
+
+.task-feedback {
+  min-height: 2rem;
+  font-weight: 700;
+}
+
+.task-progress {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+  .task {
+    padding: 0.75rem;
+  }
+
+  .task-digit {
+    font-size: 3rem;
+  }
+
+  .task-rotation-pair svg {
+    width: 6rem;
+    height: 6rem;
+  }
+}

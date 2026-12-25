@@ -1,28 +1,26 @@
-# Assessment Application
+# Local matrix assessment
 
-The application is an administration shell around versioned research artifacts. It must not invent psychometrics.
+Install Python 3.12 or newer and uv. Keep the checksum-pinned OMIB files in
+`external/downloads/omib/`. Run these commands from the repository root.
 
-## v0.1 responsibilities
+- `make test-forms` verifies the source files and builds the sealed, development
+  and practice sets under `data/private/forms/`. The output contains aggregate
+  summaries. An existing sealed form is preserved.
+- `make iq-dev` starts the development form with its own session database.
+  Use it for development and QA.
+- `make iq` starts the sealed form by default. Open the loopback URL printed on startup
+  (default `http://127.0.0.1:8765/`). Set `OPENIQ_PORT` to use a different port.
+- `make app-test` runs the server tests with development items.
+- `make form-check` checks the sealed form by hash and count, without showing items.
 
-- consent/instruction boundary appropriate to personal/research mode
-- practice flow
-- immutable form manifest and item version IDs
-- response capture
-- response-time capture as metadata (not an automatic ability bonus)
-- device/browser/input/focus metadata
-- deterministic scoring call into a versioned model
-- report with theta, uncertainty, reference sample, form/model version, and limitations
+Sessions resume from local SQLite. The assessment handles consent and instructions,
+practice, versioned forms and stems, response capture and deterministic scoring
+with the published OMIB model. The report includes theta, uncertainty, reference
+sample, version hashes and limitations. Time, device, input and focus are recorded
+as descriptive metadata. Item content and session data stay under the gitignored
+local paths.
 
-## Non-responsibilities
-
-The UI must not:
-
-- create an IQ score from `% correct`;
-- mix milliseconds into reasoning ability with an arbitrary penalty;
-- silently change item geometry/text/distractors;
-- hide the calibration population;
-- describe v0.1 as Full Scale IQ.
-
-## Personal baseline isolation
-
-The final scored personal form should be assembled/frozen without exposing its item content to the person taking the baseline. Use separate sandbox/practice items during development.
+The assessment does not turn percent correct into IQ, apply time-based ability
+penalties, silently alter stimulus geometry, hide the calibration sample or
+claim to measure Full Scale IQ. The sealed form is reserved for the personal
+baseline. Develop and test with the disjoint development and practice sets.
