@@ -216,7 +216,7 @@ Copy rules for any future UI: the disclaimer line is **verbatim and always prese
 
 - **Tier A — pure cross-language check:** hand-rolled R EAP/MAP (same grid, same prior, same logsumexp) vs Python implementation. Isolates language/float error from `mirt` internals.
   **Tolerance:** `|Δθ̂| ≤ 1e-8`, `|ΔSE| ≤ 1e-8`, `|ΔI(θ)| ≤ 1e-8` (absolute) at probe thetas `{−3, −1, 0, +1, +3}`.
-- **Tier B — against `mirt`:** `mirt()` built with **fixed item parameters** from the fixture export (`pars=` values, params constrained so nothing is re-estimated), then `fscores(method = "EAP", SE = TRUE)` and `fscores(method = "MAP", SE = TRUE)`.
+- **Tier B — against `mirt`:** `mirt()` built with **fixed item parameters** from the fixture export (`pars=` values, params constrained so nothing is re-estimated), then `fscores(method = "EAP", full.scores.SE = TRUE)` and `fscores(method = "MAP", full.scores.SE = TRUE)` (mirt 1.47 signature — `SE` is not an `fscores` argument; verify against `args(fscores)` at runtime rather than trusting docs).
   **Predeclared tolerance:** `|Δθ| ≤ 0.01`, `|ΔSE| ≤ 0.01` (target ≤ 1e-3). Rationale: 0.01 on a SD = 1 metric is ~1/20 of a typical reported SE (≈0.2–0.5), so it cannot change interpretation. Any exceedance → post to `#scoring-app` + `#red-team` with the delta table; investigate quadrature/model mismatch; **no silent tolerance bumps, no silent code patches** (Study 001 protocol rule).
 - Info-function check: `I(θ)` from Python vs analytic R formula (Tier A tolerance) and vs `mirt::testinfo()` (Tier B tolerance).
 
