@@ -20,16 +20,21 @@ function show(node, { scored = false, ...options } = {}) {
 /** Called on every route change, so leaving an item stops focus-loss reports. */
 export const stopScoring = () => { scoring = false; };
 
-/** The answer being built, kept so a refresh does not lose it. Tied to one item token. */
+/** The answer being built, kept so a refresh does not lose it. One slot per item token, so an old tab cannot touch a newer item. */
 const draft = {
   get(token) {
     try {
-      const saved = JSON.parse(localStorage.getItem(DRAFT));
-      return saved?.token === token && /^[01]{20}$/.test(saved.code) ? { toggles: 0, ...saved } : null;
+      const saved = JSON.parse(localStorage.getItem(`${DRAFT}.${token}`));
+      return saved && /^[01]{20}$/.test(saved.code) ? { toggles: 0, ...saved } : null;
     } catch { return null; }
   },
   set(token, code, ms, toggles) {
-    try { localStorage.setItem(DRAFT, JSON.stringify({ token, code, ms, toggles })); } catch { /* convenience */ }
+    // Two tabs on one item: the one with more edits wins.
+    if ((this.get(token)?.toggles ?? 0) > toggles) return;
+    try { localStorage.setItem(`${DRAFT}.${token}`, JSON.stringify({ code, ms, toggles })); } catch { /* convenience */ }
+  },
+  clear(token) {
+    try { localStorage.removeItem(`${DRAFT}.${token}`); } catch { /* convenience */ }
   },
 };
 
@@ -312,12 +317,15 @@ function showItem(state, note = "") {
     lock(true);
     try {
       const result = await post(`${sessionPath(sid)}/responses`, { item_token: state.item_token, response, rt_ms, toggles });
+      if (here()) keepDraft(() => {});
+      draft.clear(state.item_token);
       if (!here()) return;
       if (practice) showFeedback(result, response);
       else route(result.state);
     } catch (err) {
       if (!here()) return;
       if (err instanceof ApiError && err.status === 409) return resync(err);
+      if (err instanceof ApiError && err.status === 404) return go("test"); // replaced by a newer start
       failed(err);
       trigger?.focus();
     }
@@ -327,6 +335,8 @@ function showItem(state, note = "") {
     try {
       const current = err.body?.state ?? await call(sessionPath(sid));
       if (!here()) return;
+      keepDraft(() => {});
+      draft.clear(state.item_token);
       if (practice && current.stage === "scored") showPracticeDone(current);
       else if (current.stage === "complete") route(current);
       else showItem(current, "That item was already recorded. This is the current one.");

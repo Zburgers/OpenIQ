@@ -42,7 +42,7 @@ such as gifted, superior or impaired.
        "measurement_only_range95": [101, 116], "at_ceiling": false, "at_floor": false,
        "assumptions": [{"name": "", "value": "", "basis": "", "doi": null}],
        "sensitivity": [{"label": "If applicants average 102", "estimate": 100}, {"label": "If they average 116", "estimate": 114}],
-       "method_version": "iq-anchor-0.1"},
+       "method_version": "iq-anchor-0.2"},
 "insights": {
   "headline": "one plain sentence",
   "drivers": [{"kind": "strength|cost|pace|pattern|caution", "title": "", "detail": "", "evidence": "4 of 5 correct, 2.9 expected"}],

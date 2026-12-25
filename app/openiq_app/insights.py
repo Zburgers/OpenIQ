@@ -46,22 +46,23 @@ def limit_driver(observed):
     if not easy or not hard:
         return None
     right = [sum(row["result"] == "correct" for row in rows) for rows in (easy, hard)]
-    if right[0] / len(easy) - right[1] / len(hard) < 0.25:
-        return None  # no real drop, so no limit to point at
+    # Point at a limit only with enough items each side and a clear drop between them.
+    if min(len(easy), len(hard)) < MIN_ITEMS or right[0] / len(easy) - right[1] / len(hard) < 0.25:
+        return None
     return {
         "kind": "pattern",
-        "title": "Where your limit showed",
+        "title": "Where it got harder for you",
         "detail": (
             f"With one to three rules to combine you got {right[0]} of {len(easy)}. "
             f"With four or five you got {right[1]} of {len(hard)}. "
-            "Puzzles with more rules are usually harder, and where yours stop working sets most of the number."
+            "Puzzles with more rules are usually harder."
         ),
         "evidence": f"{right[0]} of {len(easy)} and {right[1]} of {len(hard)} correct",
     }
 
 
 def swing_drivers(form, params, observed):
-    """The single most surprising miss and hit, with what each did to the estimate."""
+    """The single miss and the single hit that moved the estimate most, by rescoring each one."""
     ids = [item["item_id"] for item in form["scored"]]
     responses = {ids[row["n"] - 1]: int(row["result"] == "correct") for row in observed}
 
@@ -69,30 +70,32 @@ def swing_drivers(form, params, observed):
         answers = dict(responses)
         if changed is not None:
             answers[changed] = 1 - answers[changed]
-        return round(anchored_iq(score(form["form"], form["model"], params, answers).theta_eap))
+        return anchored_iq(score(form["form"], form["model"], params, answers).theta_eap)
 
-    missed = [row for row in observed if row["result"] != "correct" and row["chance"] >= 0.6]
-    solved = [row for row in observed if row["result"] == "correct" and row["chance"] <= 0.4]
+    now = iq()
+    moves = [(abs(iq(ids[row["n"] - 1]) - now), row) for row in observed]
+    missed = [move for move in moves if move[1]["result"] == "wrong"]
+    solved = [move for move in moves if move[1]["result"] == "correct"]
     drivers = []
     if missed:
-        row = max(missed, key=lambda row: row["chance"])
+        size, row = max(missed, key=lambda move: move[0])
         drivers.append({
             "kind": "cost", "title": f"Most costly miss: puzzle {row['n']}",
             "detail": (
-                f"Someone at your level usually gets this one. Getting it right would have moved your estimate "
-                f"from {iq()} to {iq(ids[row['n'] - 1])}."
+                f"Getting it right would have moved your estimate from {round(now)} to {round(now + size)}, "
+                "at least as far as any other single miss."
             ),
-            "evidence": f"{row['chance']:.0%} chance of a right answer at your level",
+            "evidence": f"The model gave you a {row['chance']:.0%} chance on it",
         })
     if solved:
-        row = min(solved, key=lambda row: row["chance"])
+        size, row = max(solved, key=lambda move: move[0])
         drivers.append({
-            "kind": "strength", "title": f"Best solve: puzzle {row['n']}",
+            "kind": "strength", "title": f"Most valuable solve: puzzle {row['n']}",
             "detail": (
-                f"Someone at your level usually misses this one. Without it your estimate would be "
-                f"{iq(ids[row['n'] - 1])} instead of {iq()}."
+                f"Without it your estimate would be {round(now - size)} instead of {round(now)}, "
+                "at least as big a drop as for any other single solve."
             ),
-            "evidence": f"{row['chance']:.0%} chance of a right answer at your level",
+            "evidence": f"The model gave you a {row['chance']:.0%} chance on it",
         })
     return drivers
 
@@ -103,7 +106,11 @@ def pace_drivers(observed):
     if skipped:
         drivers.append({
             "kind": "caution", "title": "Skips count as wrong",
-            "detail": "A skipped puzzle lowers the estimate exactly as much as a wrong answer.",
+            "detail": (
+                "A skip lowers the estimate exactly as much as a wrong answer."
+                + (" You skipped at least half, so the number says little about your reasoning."
+                   if 2 * skipped >= len(observed) else "")
+            ),
             "evidence": f"{count_items(skipped)} skipped",
         })
     right = [row["rt_ms"] for row in observed if row["result"] == "correct"]
@@ -111,9 +118,9 @@ def pace_drivers(observed):
     if len(right) >= 4 and len(wrong) >= 4:
         fast, slow = median(right), median(wrong)
         if slow >= 1.5 * fast:
-            detail = "You spent longer on the ones you missed, so they were hard for you rather than rushed."
+            detail = "You spent longer on the ones you missed."
         elif fast >= 1.5 * slow:
-            detail = "You spent less time on the ones you missed. Some may have been given up early or rushed."
+            detail = "You spent less time on the ones you missed."
         else:
             detail = "You spent about as long on right answers as on wrong ones."
         drivers.append({

@@ -10,10 +10,10 @@ from .fetch import FetchError, fetch_all
 from .forms import BuildError, build_forms
 
 
-def ensure_forms():
-    """Build the private forms if any part is missing. Built forms need no source files."""
-    needed = [f"{form}{suffix}" for form in (SEALED, DEV) for suffix in (".json", ".summary.json")]
-    if not all((FORMS / name).is_file() for name in (*needed, "elements.json", "features.json")):
+def ensure_forms(form_id):
+    """Build the private forms if the chosen one is missing. Built forms need no source files."""
+    needed = (f"{form_id}.json", f"{form_id}.summary.json", "elements.json", "features.json")
+    if not all((FORMS / name).is_file() for name in needed):
         fetch_all()
         build_forms()
 
@@ -41,9 +41,12 @@ def main():
             parser.exit(1, "Could not download the OMIB inputs; check your network connection\n")
         return
 
+    form_id = os.environ.get("OPENIQ_FORM", SEALED)
+    if form_id not in (SEALED, DEV):
+        parser.exit(1, "OPENIQ_FORM must be gf-omib-v0.1 or dev\n")
     if args.command == "prepare":
         try:
-            ensure_forms()
+            ensure_forms(form_id)
         except (BuildError, FetchError) as exc:
             parser.exit(1, f"{exc}\n")
         except Exception:
@@ -56,16 +59,13 @@ def main():
             raise ValueError
     except ValueError:
         parser.exit(1, "OPENIQ_PORT must be an integer from 1 to 65535\n")
-    form_id = os.environ.get("OPENIQ_FORM", SEALED)
-    if form_id not in (SEALED, DEV):
-        parser.exit(1, "OPENIQ_FORM must be gf-omib-v0.1 or dev\n")
 
     import uvicorn
 
     from .api import create_app
 
     try:
-        ensure_forms()
+        ensure_forms(form_id)
         app = create_app(form_id=form_id, port=port)
     except (BuildError, FetchError) as exc:
         parser.exit(1, f"{exc}\n")

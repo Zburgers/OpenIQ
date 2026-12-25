@@ -5,7 +5,7 @@ from importlib.metadata import version
 import json
 from statistics import median
 
-from openiq_scoring import ItemParams, NoEstimate, ScoringError, score, test_information
+from openiq_scoring import ItemParams, NoEstimate, ScoringError, posterior, score, test_information
 
 from .insights import make_insights
 from .iq import METHOD, NAME, estimate_iq
@@ -53,6 +53,16 @@ def score_session(form, observations, params):
         raise ApiError(500, "scoring_failed", "Could not score the session") from None
 
 
+def session_iq(form, observations, params, result):
+    ids = form["form"]["item_ids"]
+    responses = {item_id: row["correct"] for item_id, row in zip(ids, observations)}
+    return estimate_iq(
+        result.theta_eap, posterior(params, responses, result.grid_bounds),
+        n_correct=sum(responses.values()), n_skipped=sum(row["skipped"] for row in observations),
+        n_observed=len(observations), n_total=len(ids),
+    )
+
+
 def make_report(form, session):
     observations = session["observations"]
     manifest, model = form["form"], form["model"]
@@ -68,7 +78,7 @@ def make_report(form, session):
     else:
         values = result.to_dict()
         score_values = {key: values[key] for key in ("theta_eap", "se_eap", "ci95", "theta_map", "se_map")}
-        iq = estimate_iq(result.theta_eap, result.se_eap, n_correct, n_observed)
+        iq = session_iq(form, observations, params, result)
         limitations.extend([
             METHOD,
             "The IQ anchor is assumed. Percentiles use a theoretical mean-100, SD-15 IQ scale.",

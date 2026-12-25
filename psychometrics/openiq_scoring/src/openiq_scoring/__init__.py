@@ -7,7 +7,7 @@ from numbers import Integral
 
 import numpy as np
 
-__all__ = ["ItemParams", "NoEstimate", "ScoreResult", "ScoringError", "score", "test_information"]
+__all__ = ["ItemParams", "NoEstimate", "ScoreResult", "ScoringError", "posterior", "score", "test_information"]
 
 _GRID_STEP = 0.01
 _INITIAL_BOUND = 6
@@ -101,6 +101,12 @@ def _posterior(bound, step, observed):
     weights = np.exp(log_posterior - np.max(log_posterior))
     weights /= np.sum(weights)
     return thetas, log_posterior, weights
+
+
+def posterior(params: Mapping[str, ItemParams], responses: Mapping[str, int], bounds):
+    """Return the scoring grid and its posterior weights, for a result's own grid_bounds."""
+    thetas, _, weights = _posterior(bounds[1], _GRID_STEP, [(params[key], responses[key]) for key in responses])
+    return thetas, weights
 
 
 def _validate_params(item, family):

@@ -16,7 +16,7 @@ openiq-app = "openiq_app.cli:main"
 test = ["httpx", "pytest"]
 
 [tool.uv.sources]
-openiq-scoring = { path = "../psychometrics/openiq_scoring" }
+openiq-scoring = { path = "../psychometrics/openiq_scoring", editable = true }
 
 [build-system]
 requires = ["hatchling"]

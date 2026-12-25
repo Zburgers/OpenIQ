@@ -18,8 +18,8 @@ from starlette.exceptions import HTTPException
 
 from .config import DEV, FORMS, PRIVATE, SEALED, WEB
 from .forms import load_features, load_form
-from .iq import VERSION as IQ_VERSION, estimate_iq
-from .reports import at_ist, form_params, make_report, markdown, score_session
+from .iq import VERSION as IQ_VERSION
+from .reports import at_ist, form_params, make_report, markdown, score_session, session_iq
 from .sessions import ApiError, Sessions, now, record_event
 from .trace import answer_result
 
@@ -254,6 +254,10 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
             require_complete(session)
             if number is not None and number > sessions.n_scored:
                 raise ApiError(404, "item_not_found", "Item not found")
+            if sessions.open_state() is not None:
+                raise ApiError(
+                    409, "sitting_open", "Finish the sitting in progress first. The review shows the same puzzles"
+                )
             session.setdefault("reviewed_at", now())
             return session
 
@@ -288,8 +292,7 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
             iq, theta = None, None
             if isinstance(result, ScoreResult):
                 theta = result.theta_eap
-                n_correct = sum(observation["correct"] for observation in observations)
-                iq = estimate_iq(theta, result.se_eap, n_correct, len(observations))
+                iq = session_iq(form, observations, params, result)
             mark_scored(session)
             matrix.append({
                 "session_id": session["id"],

@@ -43,7 +43,8 @@ iq:
 iq-dev:
 	OPENIQ_FORM=dev $(APP_RUN) --with-editable ./app openiq-app serve
 
-app-test: test-forms
+app-test:
+	OPENIQ_FORM=dev $(APP_RUN) --with-editable ./app openiq-app prepare
 	OPENIQ_FORM=dev $(APP_RUN) --with-editable './app[test]' pytest -c app/pyproject.toml app/tests -m "not sealed"
 
 # Integrity of the sealed form. Compares hashes and counts, and never prints items.

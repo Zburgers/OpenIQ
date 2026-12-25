@@ -171,7 +171,7 @@ def test_skip_and_early_finish(client):
         "n_correct": 0, "n_observed": 1, "n_total": 6, "n_skipped": 1, "n_not_reached": 5,
     }
     assert report["score"] is not None
-    assert not report["iq"]["at_ceiling"] and report["iq"]["at_floor"]
+    assert not report["iq"]["at_ceiling"] and not report["iq"]["at_floor"]
     assert report["trace"][0]["result"] == "skipped"
     assert all(row["result"] == "not_reached" for row in report["trace"][1:])
     assert report["trace"][-1]["theta_after"] == report["score"]["theta_eap"]
@@ -379,7 +379,7 @@ def test_system_and_log_have_safe_fields(client, db):
     system = client.get("/api/system").json()
     assert system["form_id"] == DEV
     assert system["database_path"] == str(db)
-    assert system["iq_method_version"] == "iq-anchor-0.1"
+    assert system["iq_method_version"] == "iq-anchor-0.2"
     assert len(system["checks"]) == 3 and all(check["ok"] for check in system["checks"])
     lines = db.with_suffix(".jsonl").read_text()
     assert system["log_path"] == str(db.with_suffix(".jsonl"))
@@ -430,3 +430,42 @@ def test_personality_routes(client, monkeypatch):
     assert client.get("/api/results").json()["personality"] == [{
         "id": result_id, "completed_at_ist": detail["completed_at_ist"], "domains": sample["domains"],
     }]
+
+
+def test_review_is_closed_while_a_retake_is_open(client):
+    first, _ = until_scored(client)
+    finish(client, first)
+    retake, state = until_scored(client)
+    for path in ("/review", "/review/1.svg"):
+        refused = client.get(first + path)
+        assert refused.status_code == 409 and refused.json()["error"] == "sitting_open"
+        assert "solution" not in refused.text
+    finish(client, retake)
+    assert not client.get(retake + "/report").json()["quality"]["retake_after_review"]
+    assert client.get(first + "/review").status_code == 200
+    later, _ = until_scored(client)
+    finish(client, later)
+    assert client.get(later + "/report").json()["quality"]["retake_after_review"]
+
+
+@pytest.mark.parametrize("pattern", ["right", "wrong", "skipped", "one right", "none"])
+def test_extreme_sittings_make_no_unsupported_claims(client, pattern):
+    path, state = until_scored(client)
+    for item in load_form(DEV)["scored"][:{"one right": 1, "none": 0}.get(pattern, 6)]:
+        wrong = "".join("1" if bit == "0" else "0" for bit in item["solution"])
+        answer = {"skipped": None, "wrong": wrong}.get(pattern, item["solution"])
+        state = score_one(client, path, state, answer)
+    if state["stage"] != "complete":
+        finish(client, path)
+    report = client.get(path + "/report").json()
+    titles = " ".join(driver["title"] for driver in report["insights"]["drivers"])
+    assert "harder for you" not in titles
+    assert ("costly miss" in titles) == (pattern == "wrong")
+    assert ("valuable solve" in titles) == (pattern in ("right", "one right"))
+    if pattern == "none":
+        assert report["iq"] is None
+    else:
+        assert report["iq"]["at_ceiling"] == (pattern == "right")
+        assert report["iq"]["at_floor"] == (pattern == "wrong")
+    if pattern == "skipped":
+        assert "says little about your reasoning" in report["insights"]["drivers"][0]["detail"]
