@@ -5,7 +5,24 @@
 The long-term goal is to build an open-source cognitive-ability battery whose scores are traceable from responses -> psychometric model -> reference population -> uncertainty -> validation evidence.
 
 > [!IMPORTANT]
-> OpenIQ is a research project, not a clinical diagnostic instrument. The first milestone targets **fluid/matrix reasoning (Gf)**. Until broader validation and norming justify it, OpenIQ must not present a fluid-reasoning score as Full Scale IQ.
+> OpenIQ is a research project, not a clinical instrument. The v0.2 report shows an **estimated IQ (matrix reasoning)** with a range and the assumptions behind it. It is not normed on a general population, it is not Full Scale IQ, and it must not be used for clinical, educational, or employment decisions.
+
+## Run it
+
+From the repository root:
+
+1. `./openiq` — builds the test forms from the OMIB item bank when missing, starts the local server, and opens the browser. `./openiq --dev` serves the development form instead of the sealed one; `./openiq install` adds a desktop-menu entry.
+
+   The OMIB item files are not in this repository, and as of December 2026 their [OSF project](https://osf.io/4km79/) asks for a sign-in. If you have the original files, put them in `external/downloads/omib/`; OpenIQ checks them against pinned checksums. Without them the reasoning test cannot be built.
+2. Take the assessment in the browser that opens. Press Ctrl+C in the terminal to stop the server.
+
+What you get: a report with a latent ability estimate and its uncertainty, an IQ estimate with a 95% range, the population percentile that estimate would imply, a breakdown by rule and puzzle, a personality profile compared with 339,977 online volunteers, and the version hashes everything rests on.
+
+## What the IQ estimate does and does not mean
+
+- It rescales this sitting's matrix-reasoning performance onto the familiar IQ scale (mean 100, SD 15) using stated assumptions about the calibration sample, because no general-population norms exist for this item bank.
+- The range matters more than the number: it folds in measurement error and the uncertainty of those assumptions. Sensitivity figures show how the estimate moves under different assumptions.
+- It describes this one sitting, not a fixed trait, and it is never Full Scale IQ.
 
 ## Research principles
 
@@ -17,11 +34,11 @@ The long-term goal is to build an open-source cognitive-ability battery whose sc
 6. **Version everything.** Item versions, forms, models, norms, exclusions, datasets, and reports must be reproducible.
 7. **Ethics before publication-directed human data collection.** Obtain appropriate institutional/ethics guidance before collecting data intended for research publication.
 
-## Current milestone — v0.1
+## Current milestone — v0.2
 
 Build and reproduce a **fixed-form, IRT-scored fluid-reasoning assessment** from an openly documented, already-calibrated matrix item bank. **MaRs-IB** is the primary candidate; **OMIB** is the independent comparison/replication source.
 
-The v0.1 report must expose: latent ability estimate (theta), standard error/posterior uncertainty, reference calibration sample, test/item-bank version, raw accuracy as descriptive information only, and an explicit statement that the result is **not Full Scale IQ**.
+The v0.2 report must expose: latent ability estimate (theta), standard error/posterior uncertainty, an estimated IQ (matrix reasoning) with a 95% range and its stated assumptions, reference calibration sample, test/item-bank version, raw accuracy as descriptive information only, and an explicit statement that the result is **not Full Scale IQ**.
 
 ## Repository map
 
@@ -42,7 +59,7 @@ The v0.1 report must expose: latent ability estimate (theta), standard error/pos
 2. Read [`resources/SOURCES.md`](resources/SOURCES.md) before downloading or redistributing anything.
 3. Reproduce Study 001 in [`studies/001-mars-replication/`](studies/001-mars-replication/).
 4. If you want a meaningful personal baseline, **do not inspect the final scored baseline items before taking it**. Develop with sandbox/practice items instead.
-5. Keep claims narrower than the evidence. “Fluid reasoning estimate” is acceptable for v0.1; “your IQ is X” is not.
+5. Keep claims narrower than the evidence. “Fluid reasoning estimate” is acceptable; an IQ figure is only acceptable with its range, its assumptions, and the statement that it is not Full Scale IQ.
 
 ## Licensing and third-party material
 

@@ -6,7 +6,10 @@ help:
 	@echo "  make r-smoke             Load the R reference environment (after renv bootstrap)"
 	@echo "  make study-001           Run Study 001 wrapper when implemented"
 	@echo "  make check-provenance    Basic provenance-file presence checks"
+	@echo "  make fetch               Download pinned OMIB inputs (skips files present)"
 	@echo "  make test-forms          Verify OMIB inputs and build private forms"
+	@echo "  ./openiq                 Fetch, build, serve and open the browser"
+	@echo "  ./openiq --dev           Serve the development form and open the browser"
 	@echo "  make iq                  Serve the sealed form on loopback"
 	@echo "  make iq-dev              Serve the development form on loopback"
 	@echo "  make app-test            Run the server tests using the dev form"
@@ -24,9 +27,12 @@ study-001:
 check-provenance:
 	./scripts/check_provenance.sh
 
-.PHONY: test-forms iq iq-dev app-test form-check
+.PHONY: fetch test-forms iq iq-dev app-test form-check
 
 APP_RUN = uv run --no-project
+
+fetch:
+	$(APP_RUN) --with-editable ./app openiq-app fetch
 
 test-forms:
 	$(APP_RUN) --with-editable ./app openiq-app build-forms
