@@ -35,6 +35,17 @@ The first start needs an internet connection. OpenIQ downloads its Python packag
 
 The puzzles are the [Open Matrices Item Bank](https://doi.org/10.3390/jintelligence10030041) (OMIB) by Koch, Spinath, Greiff and Becker. OpenIQ hosts [an unchanged copy](https://github.com/Zburgers/OpenIQ/releases/tag/omib-files-1) under the GPLv3, the licence stated in their paper, because the original site now asks for a sign-in. **That download contains the answers, so do not open it if you plan to take the test.** Details are in the [notice](external/OMIB_NOTICE.md).
 
+### Use it from another device
+
+OpenIQ only listens on its own computer. To reach it from your laptop or phone, put a private proxy in front. With [Tailscale](https://tailscale.com/kb/1312/serve) on both devices:
+
+```sh
+tailscale serve --bg --https=8765 http://127.0.0.1:8765
+OPENIQ_PUBLIC_URL=https://YOUR-COMPUTER.YOUR-TAILNET.ts.net:8765 ./openiq
+```
+
+Then open that address. There are no passwords, so everyone on your tailnet can open every profile. Do not use Tailscale Funnel, which would put it on the public internet.
+
 ## What you get
 
 - **Estimated IQ** with a 95% range, a plain verdict, and a table of what each IQ range is called and how common it is.

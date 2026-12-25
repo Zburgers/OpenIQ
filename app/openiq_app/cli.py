@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 
 from .config import DEV, FORMS, NO_PUZZLES, SEALED
@@ -65,6 +66,10 @@ def main():
     except ValueError:
         parser.exit(1, "OPENIQ_PORT must be an integer from 1 to 65535\n")
 
+    public_url = os.environ.get("OPENIQ_PUBLIC_URL") or None
+    if public_url and not re.fullmatch(r"https://[a-z0-9.-]+(:[0-9]{1,5})?", public_url):
+        parser.exit(1, "OPENIQ_PUBLIC_URL must look like https://name.example.ts.net:8765, with no path\n")
+
     import uvicorn
 
     from .api import create_app
@@ -76,7 +81,7 @@ def main():
             if form_id == DEV:
                 raise
             form_id = NO_PUZZLES
-        app = create_app(form_id=form_id, port=port)
+        app = create_app(form_id=form_id, port=port, public_url=public_url)
     except (BuildError, FetchError) as exc:
         parser.exit(1, f"{exc}\n")
     except Exception:

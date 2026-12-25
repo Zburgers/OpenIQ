@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `OPENIQ_PUBLIC_URL` lets you reach OpenIQ from your other devices through a private proxy such as Tailscale Serve.
+- Links to OpenIQ from chats and other sites now open instead of showing an error.
+
 ## 0.4.0 (26 December 2026)
 
 ### Added

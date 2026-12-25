@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from time import perf_counter
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Path as PathParam, Request
 from fastapi.exceptions import RequestValidationError
@@ -115,7 +116,9 @@ def personality_module():
         raise ApiError(503, "personality_unavailable", "Personality scoring is unavailable") from None
 
 
-def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms_dir=FORMS, log_path=None):
+def create_app(
+    *, form_id=SEALED, port=8765, database: Path | None = None, forms_dir=FORMS, log_path=None, public_url=None,
+):
     has_puzzles = form_id != NO_PUZZLES
     if has_puzzles:
         form = load_form(form_id, forms_dir)
@@ -132,7 +135,10 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
         database = PRIVATE / ("sessions-dev.sqlite3" if form_id == DEV else "sessions.sqlite3")
     sessions = Sessions(database, form)
     host = f"127.0.0.1:{port}" if port != 80 else "127.0.0.1"
-    origin = f"http://{host}"
+    # Host to the one origin allowed with it. public_url is a private proxy in front, such as Tailscale Serve.
+    addresses = {host: f"http://{host}"}
+    if public_url:
+        addresses[urlsplit(public_url).netloc] = public_url
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
 
     @app.middleware("http")
@@ -150,13 +156,17 @@ def create_app(*, form_id=SEALED, port=8765, database: Path | None = None, forms
         return response
 
     async def local_response(request, call_next):
-        origins = request.headers.getlist("origin")
-        if request.headers.getlist("host") != [host]:
+        origins, hosts = request.headers.getlist("origin"), request.headers.getlist("host")
+        if len(hosts) != 1 or hosts[0] not in addresses:
             return JSONResponse({"error": "invalid_host", "message": "Use the local app URL"}, status_code=403)
-        if (
-            origins not in ([], [origin])
-            or request.headers.get("sec-fetch-site") in {"cross-site", "same-site"}
-        ):
+        # Following a link from a chat or another site may open the page, but never reach the data.
+        opens_page = (
+            request.method == "GET" and not request.url.path.startswith("/api/")
+            and request.headers.get("sec-fetch-mode") == "navigate"
+            and request.headers.get("sec-fetch-dest") == "document"
+        )
+        foreign = request.headers.get("sec-fetch-site") in {"cross-site", "same-site"} and not opens_page
+        if origins not in ([], [addresses[hosts[0]]]) or foreign:
             return JSONResponse({"error": "invalid_origin", "message": "Cross-origin access is blocked"}, status_code=403)
         try:
             response = await call_next(request)
