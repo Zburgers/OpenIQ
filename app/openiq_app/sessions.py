@@ -11,6 +11,9 @@ def now():
     return datetime.now(UTC).isoformat(timespec="milliseconds")
 
 
+DEFAULT_PROFILE = "Me"
+
+
 class ApiError(Exception):
     def __init__(self, status, code, message, **extra):
         self.status = status
@@ -44,12 +47,34 @@ class Sessions:
                     data TEXT NOT NULL
                 )
             """)
+            self.prepare_profiles(conn)
+
+    def prepare_profiles(self, conn):
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS profiles (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                active INTEGER NOT NULL
+            )
+        """)
+        for table in ("sessions", "personality_results"):
+            if "profile" not in {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN profile TEXT")
+        if conn.execute("SELECT 1 FROM profiles LIMIT 1").fetchone() is None:
+            self.insert_profile(conn, DEFAULT_PROFILE)
+        # Results saved before profiles existed belong to whoever is using the app now.
+        active = self.active_profile(conn)["id"]
+        for table in ("sessions", "personality_results"):
+            conn.execute(f"UPDATE {table} SET profile = ? WHERE profile IS NULL", (active,))
 
     @contextmanager
     def connect(self, *, write=False):
         conn = sqlite3.connect(self.path, isolation_level=None, timeout=10)
         try:
             if write:
+                # Deleted answers are overwritten, not just unlinked.
+                conn.execute("PRAGMA secure_delete = ON")
                 conn.execute("BEGIN IMMEDIATE")
             yield conn
             if write:
@@ -58,10 +83,104 @@ class Sessions:
             # Closing rolls back an uncommitted transaction on exceptions.
             conn.close()
 
+    # ---------- profiles
+
+    @staticmethod
+    def insert_profile(conn, name):
+        conn.execute("UPDATE profiles SET active = 0")
+        conn.execute(
+            "INSERT INTO profiles (id, name, created_at, active) VALUES (?, ?, ?, 1)",
+            (secrets.token_urlsafe(9), name, now()),
+        )
+
+    @staticmethod
+    def active_profile(conn):
+        profile_id, name = conn.execute("SELECT id, name FROM profiles WHERE active = 1").fetchone()
+        return {"id": profile_id, "name": name}
+
+    @staticmethod
+    def require_profile(conn, profile_id):
+        if conn.execute("SELECT 1 FROM profiles WHERE id = ?", (profile_id,)).fetchone() is None:
+            raise ApiError(404, "profile_not_found", "That profile no longer exists")
+
+    def writing_profile(self, conn, expected):
+        """The active profile. A page opened under another one must not save into it."""
+        active = self.active_profile(conn)["id"]
+        if expected is not None and expected != active:
+            raise ApiError(
+                409, "profile_changed", "Another tab switched to a different profile. Switch back to save this"
+            )
+        return active
+
+    def profile(self):
+        with self.connect() as conn:
+            return self.active_profile(conn)
+
+    def profiles(self):
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT p.id, p.name, p.created_at, p.active,
+                    (SELECT count(*) FROM sessions s
+                        WHERE s.profile = p.id AND s.manifest = :manifest AND s.completed_at IS NOT NULL),
+                    (SELECT count(*) FROM personality_results r WHERE r.profile = p.id),
+                    EXISTS (SELECT 1 FROM sessions s
+                        WHERE s.profile = p.id AND s.manifest = :manifest AND s.completed_at IS NULL)
+                FROM profiles p ORDER BY p.rowid
+                """,
+                {"manifest": self.manifest},
+            ).fetchall()
+        return [
+            {
+                "id": row[0], "name": row[1], "created_at": row[2], "active": bool(row[3]),
+                "n_reasoning": row[4], "n_personality": row[5], "unfinished": bool(row[6]),
+            }
+            for row in rows
+        ]
+
+    def add_profile(self, name):
+        with self.connect(write=True) as conn:
+            taken = {row[0].casefold() for row in conn.execute("SELECT name FROM profiles")}
+            if name.casefold() in taken:
+                raise ApiError(409, "profile_exists", "There is already a profile with that name")
+            self.insert_profile(conn, name)
+            return self.active_profile(conn)
+
+    def switch_profile(self, profile_id):
+        with self.connect(write=True) as conn:
+            self.require_profile(conn, profile_id)
+            conn.execute("UPDATE profiles SET active = (id = ?)", (profile_id,))
+            return self.active_profile(conn)
+
+    def delete_profile(self, profile_id):
+        """Remove a profile with everything saved under it. One profile always remains."""
+        with self.connect(write=True) as conn:
+            self.require_profile(conn, profile_id)
+            for table in ("sessions", "personality_results"):
+                conn.execute(f"DELETE FROM {table} WHERE profile = ?", (profile_id,))
+            conn.execute("DELETE FROM profiles WHERE id = ?", (profile_id,))
+            if conn.execute("SELECT 1 FROM profiles WHERE active = 1").fetchone() is None:
+                first = conn.execute("SELECT id FROM profiles ORDER BY rowid LIMIT 1").fetchone()
+                if first is None:
+                    self.insert_profile(conn, DEFAULT_PROFILE)
+                else:
+                    conn.execute("UPDATE profiles SET active = 1 WHERE id = ?", first)
+            return self.active_profile(conn)
+
+    def require_visible(self, conn, table, row_id):
+        """Results open only under the profile they belong to, so nobody reads another person's as their own."""
+        row = conn.execute(
+            f"SELECT p.name, p.active FROM {table} t JOIN profiles p ON p.id = t.profile WHERE t.id = ?", (row_id,)
+        ).fetchone()
+        if row and not row[1]:
+            raise ApiError(409, "other_profile", f"This belongs to the profile {row[0]}. Switch to it to open this")
+
+    # ---------- reasoning sessions
+
     def completed_count(self, conn):
         return conn.execute(
-            "SELECT count(*) FROM sessions WHERE manifest = ? AND completed_at IS NOT NULL",
-            (self.manifest,),
+            "SELECT count(*) FROM sessions WHERE manifest = ? AND profile = ? AND completed_at IS NOT NULL",
+            (self.manifest, self.active_profile(conn)["id"]),
         ).fetchone()[0]
 
     def count(self):
@@ -69,11 +188,11 @@ class Sessions:
             return self.completed_count(conn)
 
     def open_session(self, conn):
-        """The unfinished sitting, if any. Scored items have been seen once its stage is scored."""
+        """The active profile's unfinished sitting, if any. Scored items have been seen once its stage is scored."""
         row = conn.execute(
-            "SELECT data FROM sessions WHERE manifest = ? AND completed_at IS NULL "
+            "SELECT data FROM sessions WHERE manifest = ? AND profile = ? AND completed_at IS NULL "
             "ORDER BY json_extract(data, '$.stage') = 'scored' DESC, rowid DESC LIMIT 1",
-            (self.manifest,),
+            (self.manifest, self.active_profile(conn)["id"]),
         ).fetchone()
         return json.loads(row[0]) if row else None
 
@@ -82,8 +201,9 @@ class Sessions:
             session = self.open_session(conn)
         return self.state(session) if session else None
 
-    def create(self, device):
+    def create(self, device, expected_profile=None):
         with self.connect(write=True) as conn:
+            profile = self.writing_profile(conn, expected_profile)
             # One sitting at a time: a second one would hide items already seen.
             unfinished = self.open_session(conn)
             if unfinished and unfinished["stage"] == "scored":
@@ -91,13 +211,16 @@ class Sessions:
                     409, "session_open", "Finish or end the unfinished session first", state=self.state(unfinished)
                 )
             # Only practice has been seen here, so a fresh start replaces it.
-            conn.execute("DELETE FROM sessions WHERE manifest = ? AND completed_at IS NULL", (self.manifest,))
+            conn.execute(
+                "DELETE FROM sessions WHERE manifest = ? AND profile = ? AND completed_at IS NULL",
+                (self.manifest, profile),
+            )
             sid = secrets.token_urlsafe(24)
             started = now()
             reviewed = conn.execute(
-                "SELECT 1 FROM sessions WHERE manifest = ? AND completed_at IS NOT NULL "
+                "SELECT 1 FROM sessions WHERE manifest = ? AND profile = ? AND completed_at IS NOT NULL "
                 "AND json_extract(data, '$.reviewed_at') IS NOT NULL LIMIT 1",
-                (self.manifest,),
+                (self.manifest, profile),
             ).fetchone()
             session = {
                 "id": sid,
@@ -117,8 +240,8 @@ class Sessions:
                 "tasks": {},
             }
             conn.execute(
-                "INSERT INTO sessions (id, manifest, data) VALUES (?, ?, ?)",
-                (sid, self.manifest, json.dumps(session, allow_nan=False)),
+                "INSERT INTO sessions (id, manifest, data, profile) VALUES (?, ?, ?, ?)",
+                (sid, self.manifest, json.dumps(session, allow_nan=False), profile),
             )
             return session
 
@@ -132,6 +255,11 @@ class Sessions:
 
     def get(self, sid):
         with self.connect() as conn:
+            return self.load(conn, sid)
+
+    def view(self, sid):
+        with self.connect() as conn:
+            self.require_visible(conn, "sessions", sid)
             return self.load(conn, sid)
 
     @contextmanager
@@ -198,23 +326,25 @@ class Sessions:
     def completed(self):
         with self.connect() as conn:
             rows = conn.execute(
-                "SELECT data FROM sessions WHERE manifest = ? AND completed_at IS NOT NULL "
+                "SELECT data FROM sessions WHERE manifest = ? AND profile = ? AND completed_at IS NOT NULL "
                 "ORDER BY completed_at DESC, rowid DESC",
-                (self.manifest,),
+                (self.manifest, self.active_profile(conn)["id"]),
             ).fetchall()
         return [json.loads(row[0]) for row in rows]
 
-    def save_personality(self, result):
+    def save_personality(self, result, expected_profile=None):
         result_id, completed = secrets.token_urlsafe(24), now()
         with self.connect(write=True) as conn:
+            profile = self.writing_profile(conn, expected_profile)
             conn.execute(
-                "INSERT INTO personality_results (id, completed_at, data) VALUES (?, ?, ?)",
-                (result_id, completed, json.dumps(result, allow_nan=False)),
+                "INSERT INTO personality_results (id, completed_at, data, profile) VALUES (?, ?, ?, ?)",
+                (result_id, completed, json.dumps(result, allow_nan=False), profile),
             )
         return result_id
 
     def personality_result(self, result_id):
         with self.connect() as conn:
+            self.require_visible(conn, "personality_results", result_id)
             row = conn.execute(
                 "SELECT id, completed_at, data FROM personality_results WHERE id = ?", (result_id,)
             ).fetchone()
@@ -225,7 +355,9 @@ class Sessions:
     def personality_results(self):
         with self.connect() as conn:
             rows = conn.execute(
-                "SELECT id, completed_at, data FROM personality_results ORDER BY completed_at DESC, rowid DESC"
+                "SELECT id, completed_at, data FROM personality_results WHERE profile = ? "
+                "ORDER BY completed_at DESC, rowid DESC",
+                (self.active_profile(conn)["id"],),
             ).fetchall()
         return [self.decode_personality(row) for row in rows]
 

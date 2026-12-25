@@ -12,6 +12,13 @@ const live = byId("live");
 
 // ---------- navigation
 
+/** Whose results are on screen, and a clear mark when this is the copy used for testing the app. */
+export function showOwner(name, dev) {
+  byId("who").textContent = name;
+  byId("who").setAttribute("aria-label", `Profile in use: ${name}. Switch profile`);
+  brand.textContent = dev ? "OpenIQ test copy" : "OpenIQ";
+}
+
 let epoch = 0;
 let leaveHooks = [];
 let saveDraft = () => {};

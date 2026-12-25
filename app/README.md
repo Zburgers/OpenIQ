@@ -21,6 +21,10 @@ repository root for the individual steps.
 - `make app-test` runs the server tests with development items.
 - `make form-check` checks the sealed form by hash and count, without showing items.
 
+Without the puzzle files `./openiq` starts with the reasoning test off and
+everything else on. The development form still needs them.
+
+Each person gets a profile, and sessions and results belong to one profile.
 Sessions resume from local SQLite. The assessment handles consent and instructions,
 practice, versioned forms and stems, response capture and deterministic scoring
 with the published OMIB model. The report includes the ability estimate, an

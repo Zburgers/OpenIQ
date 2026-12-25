@@ -1,6 +1,6 @@
 // The matrix reasoning test: start page, instructions, practice and scored items.
 import { ApiError, call, elementUrl, post, sessionPath, stemUrl } from "./api.js";
-import { savedSession, store } from "./data.js";
+import { currentProfile, savedSession, store } from "./data.js";
 import { button, h, primary } from "./dom.js";
 import {
   aliveCheck, announce, confirmDialog, go, guarded, keepDraft, link, page, plural, primaryLink, reason, show as render,
@@ -87,8 +87,28 @@ document.addEventListener("visibilitychange", () => {
 export async function testStart(current) {
   const meta = await call("/meta");
   const saved = await savedSession(meta);
-  if (current()) showStart(meta, saved);
+  if (!current()) return;
+  if (!meta.n_scored) return showMissing();
+  showStart(meta, saved);
 }
+
+function showMissing() {
+  show(page(
+    h("h1", {}, "The puzzles are not installed"),
+    h("p", { class: "lead" }, "The reasoning test uses the Open Matrices Item Bank. Its files are not part of OpenIQ, and OpenIQ could not download them."),
+    h("section", {},
+      h("h2", {}, "How to add them"),
+      h("ol", {},
+        h("li", {}, "Get the files from the authors: ", h("a", { href: "https://osf.io/4km79/", rel: "noreferrer", target: "_blank" }, "osf.io/4km79"), ". The site may ask you to sign in or request access."),
+        h("li", {}, "Put them in external/downloads/omib/ inside the OpenIQ folder. The README lists the four file names."),
+        h("li", {}, "Start OpenIQ again. It checks the files and builds the test."))),
+    h("p", {}, "The personality questionnaire works without them."),
+    h("div", { class: "row" }, primaryLink("Go to the personality questionnaire", "personality"), link("Home", ""))),
+  { title: "Reasoning test" });
+}
+
+/** Who the result will be saved for. */
+export const savingAs = (name) => h("p", {}, "This will be saved for ", h("strong", {}, name), ". ", h("a", { href: "#/profiles" }, "Not you?"));
 
 function savedPanel(saved) {
   if (saved.stage === "complete") {
@@ -114,9 +134,10 @@ function showStart(meta, saved) {
     await loadPalette();
     let created;
     try {
-      created = await post("/sessions", { consent: true, device: deviceInfo() });
+      created = await post("/sessions", { consent: true, device: deviceInfo(), profile_id: currentProfile() });
     } catch (err) {
-      if (err.body?.error === "session_open") return current() && go("test");
+      // The start page reloads with the right profile and sitting.
+      if (["session_open", "profile_changed"].includes(err.body?.error)) return current() && go("test");
       throw err;
     }
     store.set(created.session_id);
@@ -127,6 +148,7 @@ function showStart(meta, saved) {
     h("h1", {}, "Reasoning test"),
     h("p", { class: "lead" },
       `${meta.n_scored} matrix puzzles. In each one, work out the rules of a 3 by 3 matrix and build its missing cell.`),
+    savingAs(meta.profile.name),
     saved && savedPanel(saved),
     h("section", {},
       h("h2", {}, "Before you start"),
@@ -143,7 +165,7 @@ function showStart(meta, saved) {
     !locked && h("section", {},
       saved && h("h2", {}, "Start a new session"),
       meta.completed_sessions > 0 && h("p", {},
-        `This form has been completed ${plural(meta.completed_sessions, "time")} on this machine. Having seen the items can change the result, so a retake is noted on it.`),
+        `${meta.profile.name} has completed this test ${plural(meta.completed_sessions, "time")}. Having seen the items can change the result, so a retake is noted on it.`),
       h("label", { class: "consent" }, consent,
         h("span", {}, "I agree to take this experimental test. My answers, response times, basic device details, and whether I leave the page are saved on the machine running it.")),
       h("div", {}, begin)),

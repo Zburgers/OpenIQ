@@ -19,15 +19,17 @@ The roadmap separates **what we can build** from **what we can scientifically cl
 
 **Goal:** produce a scientifically honest, auditable fluid-reasoning estimate.
 
-- [ ] Choose one published fixed form or assemble a form strictly according to published/calibrated parameters.
+- [x] Choose one published fixed form or assemble a form strictly according to published/calibrated parameters.
 - [ ] Keep personal-baseline scored items hidden from the developer/test-taker until baseline completion.
-- [ ] Implement administration, practice, response capture, and versioned session logging.
-- [ ] Implement/verify IRT scoring (initially EAP/MAP as appropriate to the source model).
-- [ ] Report theta, uncertainty, reference sample, form version, raw accuracy, and limitations.
-- [ ] Record response times but do not mix them into the primary score without a validated joint model.
+- [x] Implement administration, practice, response capture, and versioned session logging.
+- [x] Implement/verify IRT scoring (initially EAP/MAP as appropriate to the source model).
+- [x] Report theta, uncertainty, reference sample, form version, raw accuracy, and limitations.
+- [x] Record response times but do not mix them into the primary score without a validated joint model.
 - [ ] Compare against an independent open matrix source (e.g. OMIB) without naively averaging incompatible scales.
 
 **Claim allowed:** experimental fluid/matrix-reasoning estimate relative to the named calibration sample.
+
+**Status, v0.3 (December 2026):** released. The report also shows an estimated IQ, with its range and assumptions. That step is not validated; see [`docs/METHOD.md`](docs/METHOD.md).
 
 ## Phase 2 — Multidomain cognitive profile
 

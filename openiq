@@ -141,6 +141,12 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 FORM_ID=$(running_form) || FORM_ID=""
+# "none" is the normal form without its puzzle files.
+if [ "$FORM_ID" = none ] && [ "$OPENIQ_FORM" != dev ]; then
+  echo "OpenIQ is already running without the puzzle files. If you just added them, stop it and start it again."
+  open_browser
+  exit 0
+fi
 if [ -n "$FORM_ID" ] && [ "$FORM_ID" != "$OPENIQ_FORM" ]; then
   echo "OpenIQ is already running on port $PORT with another form ($FORM_ID)." >&2
   echo "Stop it first, or set OPENIQ_PORT to a free port." >&2
