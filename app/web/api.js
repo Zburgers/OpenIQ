@@ -33,3 +33,13 @@ export const sessionPath = (sid) => `/sessions/${encodeURIComponent(sid)}`;
 export const elementUrl = (n) => `/api/elements/${n}.svg`;
 export const stemUrl = (sid, token) =>
   `/api${sessionPath(sid)}/stem/${encodeURIComponent(token)}.svg`;
+
+/** For parts of a page that may be missing: null when the server has nothing to give, still throws when unreachable. */
+export async function optional(path) {
+  try {
+    return await call(path);
+  } catch (err) {
+    if (err instanceof ApiError) return null;
+    throw err;
+  }
+}

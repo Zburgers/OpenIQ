@@ -313,7 +313,7 @@ def test_review_timeline_and_results(client, db):
         "created", "practice_answer", "practice_answer", "practice_answer",
         "focus_loss", "scored_answer", "finished", "scored",
     ]
-    assert timeline[5]["detail"] == "Item 1, 1400 ms"
+    assert timeline[5]["detail"] == "Item 1, 1.4 s"
     assert all(set(entry) == {"at_ist", "event", "detail"} for entry in timeline)
     assert all(entry["at_ist"].endswith("+05:30") for entry in timeline)
     assert client.post(path + "/tasks/digit-span", json=TASK).status_code == 200

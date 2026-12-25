@@ -166,7 +166,7 @@ class Sessions:
         ended_at = now()
         stage = session["stage"]
         n = session["index"] + 1
-        record_event(session, f"{stage}_answer", f"Item {n}, {rt_ms:g} ms", ended_at)
+        record_event(session, f"{stage}_answer", f"Item {n}, {rt_ms / 1000:.1f} s", ended_at)
         started_at = session.get("item_started_at")
         if started_at is None:
             ended = datetime.fromisoformat(ended_at)

@@ -87,7 +87,8 @@ def test_keyed_extremes(norms, high, domain_sum, facet_percentile):
     result = personality.score(answers, 240_000, norms=norms)
     assert all(domain["raw"] == domain_sum for domain in result["domains"])
     assert all(facet["percentile"] == facet_percentile for facet in _facets(result).values())
-    assert len(result["highlights"]) == 3
+    assert len(result["highlights"]) == 5
+    assert all(" of 100). You " in text for text in result["highlights"])
 
 
 @pytest.mark.parametrize(

@@ -14,7 +14,7 @@ MEAN_IQ, SD_IQ = 110, 13
 MEAN_THETA, SD_THETA = 0.3, 0.9
 ASSUMPTIONS = (
     {
-        "name": "M — applicant mean IQ", "value": "Normal(110, 5)",
+        "name": "Average IQ of the study's applicants", "value": "Normal(110, 5)",
         "basis": (
             "The applicant mean was not measured. Uttl et al. (2024) reported about 102 for "
             "undergraduates, and a small German engineering sample averaged 116 "
@@ -23,18 +23,18 @@ ASSUMPTIONS = (
         "doi": "10.14293/pr2199.000694.v2",
     },
     {
-        "name": "S — applicant IQ SD", "value": "Normal(13, 1.5)",
+        "name": "Spread of IQ among them (SD)", "value": "Normal(13, 1.5)",
         "basis": "Koch et al. (2022) expected a narrower spread among applicants.",
         "doi": "10.3390/jintelligence10030041",
     },
     {
-        "name": "μ — applicant mean theta", "value": "Normal(0.3, 0.2)",
-        "basis": "Approximate alignment to published item scores in SCALE_CHECK.md.",
+        "name": "Their average on the puzzle scale", "value": "Normal(0.3, 0.2)",
+        "basis": "Not published. Estimated from the study's item statistics (studies/002-omib-replication/SCALE_CHECK.md).",
         "doi": None,
     },
     {
-        "name": "σ — applicant theta SD", "value": "Normal(0.9, 0.1)",
-        "basis": "Approximate alignment to published item scores in SCALE_CHECK.md.",
+        "name": "Their spread on the puzzle scale (SD)", "value": "Normal(0.9, 0.1)",
+        "basis": "Not published. Estimated from the study's item statistics (studies/002-omib-replication/SCALE_CHECK.md).",
         "doi": None,
     },
 )
@@ -69,8 +69,8 @@ def estimate_iq(theta, se, n_correct, n_observed):
         "at_floor": n_observed > 0 and n_correct == 0,
         "assumptions": [dict(assumption) for assumption in ASSUMPTIONS],
         "sensitivity": [
-            {"label": "If applicants average 102", "estimate": round(anchored_iq(theta, 102))},
-            {"label": "If they average 116", "estimate": round(anchored_iq(theta, 116))},
+            {"label": "If the applicants average 102 instead of 110", "estimate": round(anchored_iq(theta, 102))},
+            {"label": "If they average 116 instead", "estimate": round(anchored_iq(theta, 116))},
         ],
         "method_version": VERSION,
     }

@@ -17,6 +17,13 @@ RULES = {
 }
 
 
+# Names a layperson can read. The keys stay the published OMIB rule names.
+LABELS = {
+    "Addition": "Adding shapes together", "Subtraction": "Taking shapes away",
+    "Disjunctive Union": "Keeping only what differs", "Intersection": "Keeping only what is shared",
+    "Rotation": "Turning shapes", "Completeness": "Completing the set",
+}
+
 # A group counts as a pattern only when it is at least one item and two standard
 # errors away from the model. In simulation, people with no pattern at all were
 # told they had one 60% of the time without the second condition and 7% with it.
@@ -39,6 +46,8 @@ def limit_driver(observed):
     if not easy or not hard:
         return None
     right = [sum(row["result"] == "correct" for row in rows) for rows in (easy, hard)]
+    if right[0] / len(easy) - right[1] / len(hard) < 0.25:
+        return None  # no real drop, so no limit to point at
     return {
         "kind": "pattern",
         "title": "Where your limit showed",
@@ -148,11 +157,11 @@ def make_insights(form, params, trace):
 
     for rule, plain in RULES.items():
         rows = [row for row in observed if rule in features.get(items[row["n"] - 1]["item_id"], ())]
-        add_group({"rule": rule, "plain": plain}, rule, rows, by_rule)
+        add_group({"rule": LABELS[rule], "plain": plain}, LABELS[rule], rows, by_rule)
 
     for complexity in sorted({row["rules"] for row in observed}):
         rows = [row for row in observed if row["rules"] == complexity]
-        label = "1 rule" if complexity == 1 else f"{complexity} rules"
+        label = "Puzzles with 1 rule" if complexity == 1 else f"Puzzles with {complexity} rules"
         add_group({"rules": complexity}, label, rows, by_complexity)
 
     misses = {

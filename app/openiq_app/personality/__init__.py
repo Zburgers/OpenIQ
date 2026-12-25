@@ -91,9 +91,15 @@ def score(answers: dict[int, int], duration_ms: int, *, norms: dict | None = Non
         domains.append(domain)
 
     facets = [facet for domain in domains for facet in domain["facets"]]
-    distinctive = sorted(facets, key=lambda facet: abs(facet["percentile"] - 50), reverse=True)
-    highlights = [facet["summary"] for facet in distinctive[:3]]
-    if all(facet["level"] == "middle" for facet in facets):
+    distinctive = sorted(
+        (facet for facet in facets if facet["level"] != "middle"),
+        key=lambda facet: abs(facet["percentile"] - 50), reverse=True,
+    )
+    highlights = [
+        f"{facet['name']}, {'high' if facet['level'] == 'high' else 'low'} ({facet['percentile']} of 100). {facet['summary']}"
+        for facet in distinctive[:5]
+    ]
+    if not highlights:
         highlights = ["No facet stands out clearly in this comparison."]
 
     longest_run = max(sum(1 for _ in run) for _, run in groupby(raw_answers))

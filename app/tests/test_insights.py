@@ -46,10 +46,10 @@ def grouped(n, chance, result):
 def test_group_needs_items_size_and_two_standard_errors(n, chance, result, kind):
     insights = grouped(n, chance, result)
     assert insights["by_rule"] == [{
-        "rule": "Rotation", "plain": "Turn a shape by an angle.", "n": n,
+        "rule": "Turning shapes", "plain": "Turn a shape by an angle.", "n": n,
         "correct": n if result == "correct" else 0, "expected": round(n * chance, 1),
     }]
-    found = {driver["kind"] for driver in insights["drivers"] if driver["title"] == "Rotation"}
+    found = {driver["kind"] for driver in insights["drivers"] if driver["title"] == "Turning shapes"}
     assert found == ({kind} if kind else set())
     assert ("clearly stronger or weaker" in insights["headline"]) is (kind is None)
 
@@ -76,3 +76,5 @@ def test_limit_and_pace_text_follow_the_counts():
     assert skip["evidence"] == "1 puzzle skipped"
     assert "longer on the ones you missed" in pace["detail"] and "10 s when right, 40 s when wrong" in pace["evidence"]
     assert limit_driver(rows[:5]) is None
+    level = [row(1, "correct", 1), row(1, "wrong", 1), row(4, "correct", 1), row(4, "wrong", 1)]
+    assert limit_driver(level) is None
