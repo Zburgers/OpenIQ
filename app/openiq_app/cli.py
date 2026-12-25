@@ -6,18 +6,45 @@ import os
 import sys
 
 from .config import DEV, FORMS, SEALED
+from .fetch import FetchError, fetch_all
 from .forms import BuildError, build_forms
+
+
+def ensure_forms():
+    """Build the private forms if any part is missing. Built forms need no source files."""
+    needed = [f"{form}{suffix}" for form in (SEALED, DEV) for suffix in (".json", ".summary.json")]
+    if not all((FORMS / name).is_file() for name in (*needed, "elements.json", "features.json")):
+        fetch_all()
+        build_forms()
 
 
 def main():
     parser = argparse.ArgumentParser(prog="openiq-app")
-    parser.add_argument("command", choices=("build-forms", "serve"))
+    parser.add_argument("command", choices=("build-forms", "fetch", "prepare", "serve"))
     args = parser.parse_args()
     if args.command == "build-forms":
         try:
             for summary in build_forms():
                 print(json.dumps(summary, sort_keys=True))
         except BuildError as exc:
+            parser.exit(1, f"{exc}\n")
+        except Exception:
+            parser.exit(1, "Could not build forms from the verified local inputs\n")
+        return
+    if args.command == "fetch":
+        try:
+            for summary in fetch_all():
+                print(json.dumps(summary, sort_keys=True))
+        except FetchError as exc:
+            parser.exit(1, f"{exc}\n")
+        except Exception:
+            parser.exit(1, "Could not download the OMIB inputs; check your network connection\n")
+        return
+
+    if args.command == "prepare":
+        try:
+            ensure_forms()
+        except (BuildError, FetchError) as exc:
             parser.exit(1, f"{exc}\n")
         except Exception:
             parser.exit(1, "Could not build forms from the verified local inputs\n")
@@ -38,12 +65,9 @@ def main():
     from .api import create_app
 
     try:
-        if not all((FORMS / filename).is_file() for filename in (
-            f"{form_id}.json", f"{form_id}.summary.json", "elements.json"
-        )):
-            build_forms()
+        ensure_forms()
         app = create_app(form_id=form_id, port=port)
-    except BuildError as exc:
+    except (BuildError, FetchError) as exc:
         parser.exit(1, f"{exc}\n")
     except Exception:
         parser.exit(1, "Could not open the local form or session store\n")

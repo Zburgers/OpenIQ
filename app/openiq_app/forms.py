@@ -2,7 +2,7 @@
 
 from collections import Counter
 from dataclasses import asdict, dataclass
-from hashlib import sha256
+from hashlib import file_digest, sha256
 from io import BytesIO
 import json
 import math
@@ -15,6 +15,7 @@ from zipfile import ZipFile
 from openpyxl import load_workbook
 
 from .config import DEV, FORMS, FORM_VERSION, MODEL_ID, MODEL_VERSION, SEALED, UPSTREAM, UPSTREAM_MAP
+from .insights import RULES
 from .stimuli import matrix_svg, palette_svg
 
 INPUTS = ("Item Data.xlsx", "Figural Matrices.zip", "Construction Elements.zip", "Web Version.zip")
@@ -209,8 +210,9 @@ def publish(path, payload):
         try:
             path.hardlink_to(temp.name)
         except FileExistsError:
-            if path.read_bytes() != payload:
-                raise BuildError("Existing form artifact differs; it was preserved") from None
+            with path.open("rb") as existing:
+                if file_digest(existing, "sha256").hexdigest() != digest(payload):
+                    raise BuildError("Existing form artifact differs; it was preserved") from None
 
 
 def build_forms(output=FORMS):
@@ -228,6 +230,7 @@ def build_forms(output=FORMS):
         publish(output / f"{form_id}.summary.json", json_bytes(summary))
         summaries.append(summary)
     publish(output / "elements.json", json_bytes(palette))
+    publish(output / "features.json", json_bytes(read_features(inputs["Item Data.xlsx"])))
     return summaries
 
 
@@ -240,3 +243,27 @@ def load_form(form_id, directory=FORMS):
         raise BuildError("Private form manifest failed verification")
     data["form"]["manifest_hash"] = manifest_hash
     return data
+
+
+def read_features(workbook_bytes):
+    workbook = load_workbook(BytesIO(workbook_bytes), read_only=True, data_only=True)
+    features = {}
+    try:
+        for item_id, *flags, count in workbook["Item Data"].iter_rows(
+            min_row=2, min_col=2, max_col=9, values_only=True,
+        ):
+            if any(flag not in (0, 1) for flag in flags) or sum(flags) != count:
+                raise BuildError("Unexpected workbook rule flags")
+            features[str(item_id)] = [rule for rule, flag in zip(RULES, flags) if flag]
+    finally:
+        workbook.close()
+    return features
+
+
+def load_features(directory=FORMS):
+    path = directory / "features.json"
+    if not path.is_file():
+        # Existing installs may already have verified forms from before the sidecar.
+        features = read_features(read_inputs()["Item Data.xlsx"])
+        publish(path, json_bytes(features))
+    return json.loads(path.read_bytes())

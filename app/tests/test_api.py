@@ -1,5 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
+import json
 import math
+import sqlite3
 from xml.etree import ElementTree as ET
 
 from fastapi.testclient import TestClient
@@ -9,18 +11,21 @@ from openiq_app.api import create_app
 from openiq_app.config import DEV
 from openiq_app.forms import load_form
 
-URL = "http://127.0.0.1:8765"
+PORT = 8871
+URL = f"http://127.0.0.1:{PORT}"
 DEVICE = {"device_class": "desktop", "input_method": "mouse", "viewport": "1280x800", "ua_family": "test"}
 STATE_KEYS = {"session_id", "stage", "position", "total", "item_token", "n_practice", "n_scored"}
 REPORT_KEYS = {
     "headline", "score", "no_estimate_reason", "descriptive", "reference", "versions",
     "quality", "information", "experimental_tasks", "limitations", "completed_at_ist",
+    "iq", "insights", "trace",
 }
 TASK = {"task_version": "1", "seed": 7, "summary": {"trials": 1}, "trials": [{"correct": True}]}
 
 
 def make_client(db):
-    return TestClient(create_app(form_id=DEV, database=db), base_url=URL)
+    app = create_app(form_id=DEV, port=PORT, database=db, log_path=db.with_suffix(".jsonl"))
+    return TestClient(app, base_url=URL)
 
 
 @pytest.fixture
@@ -104,6 +109,10 @@ def test_full_session(client):
     }
     assert report["completed_at_ist"].endswith("+05:30")
     assert report["quality"]["prior_completed_sessions"] == 0
+    assert report["iq"]["at_ceiling"] and not report["iq"]["at_floor"]
+    assert report["trace"][-1]["theta_after"] == report["score"]["theta_eap"]
+    assert report["trace"][-1]["se_after"] == report["score"]["se_eap"]
+    assert report["trace"][-1]["iq_after"] == report["iq"]["estimate"]
     assert client.get("/api/meta").json()["completed_sessions"] == 1
     assert client.post(path + "/tasks/digit-span", json=TASK).json() == {"ok": True}
     report = client.get(path + "/report").json()
@@ -116,6 +125,11 @@ def test_full_session(client):
     subsequent, _ = start(client)
     finish(client, subsequent)
     assert client.get(subsequent + "/report").json()["quality"]["prior_completed_sessions"] == 1
+    prefix_path, prefix_state = until_scored(client)
+    score_one(client, prefix_path, prefix_state, form["scored"][0]["solution"])
+    assert finish(client, prefix_path).status_code == 200
+    prefix = client.get(prefix_path + "/report").json()
+    assert prefix["score"]["theta_eap"] == report["trace"][0]["theta_after"]
 
 
 def test_resume_after_restart(db):
@@ -157,6 +171,10 @@ def test_skip_and_early_finish(client):
         "n_correct": 0, "n_observed": 1, "n_total": 6, "n_skipped": 1, "n_not_reached": 5,
     }
     assert report["score"] is not None
+    assert not report["iq"]["at_ceiling"] and report["iq"]["at_floor"]
+    assert report["trace"][0]["result"] == "skipped"
+    assert all(row["result"] == "not_reached" for row in report["trace"][1:])
+    assert report["trace"][-1]["theta_after"] == report["score"]["theta_eap"]
     assert finish(client, path).json() == completed.json()
 
 
@@ -165,6 +183,7 @@ def test_no_observed_items(client):
     finish(client, path)
     report = client.get(path + "/report").json()
     assert report["score"] is None and report["no_estimate_reason"]
+    assert report["iq"] is None
     assert report["descriptive"]["n_not_reached"] == 6
 
 
@@ -181,6 +200,9 @@ def test_report_requires_completion(client):
     path, _ = start(client)
     assert client.get(path + "/report").status_code == 409
     assert client.get(path + "/report.md").status_code == 409
+    assert client.get(path + "/timeline").status_code == 409
+    assert client.get(path + "/review").status_code == 409
+    assert client.get(path + "/review/1.svg").status_code == 409
     assert client.post(path + "/tasks/digit-span", json=TASK).status_code == 409
 
 
@@ -273,3 +295,138 @@ def test_answers_are_scored_with_their_own_parameters(client):
         expected = sum(theta * weight for theta, weight in zip(grid, weights)) / sum(weights)
         actual = client.get(path + "/report").json()["score"]["theta_eap"]
         assert abs(actual - expected) < 1e-6, "Score does not match an independent calculation"
+
+
+def test_review_timeline_and_results(client, db):
+    path, state = until_scored(client)
+    solution = load_form(DEV)["scored"][0]["solution"]
+    response = ("0" if solution[0] == "1" else "1") + solution[1:]
+    assert client.post(path + "/events", json={"type": "focus_loss"}).status_code == 200
+    answer = client.post(path + "/responses", json={
+        "item_token": state["item_token"], "response": response, "rt_ms": 1400, "toggles": 7,
+    })
+    assert answer.status_code == 200
+    assert set(answer.json()) == {"accepted", "state"}
+    assert finish(client, path).status_code == 200
+    timeline = client.get(path + "/timeline").json()
+    assert [entry["event"] for entry in timeline] == [
+        "created", "practice_answer", "practice_answer", "practice_answer",
+        "focus_loss", "scored_answer", "finished", "scored",
+    ]
+    assert timeline[5]["detail"] == "Item 1, 1400 ms"
+    assert all(set(entry) == {"at_ist", "event", "detail"} for entry in timeline)
+    assert all(entry["at_ist"].endswith("+05:30") for entry in timeline)
+    assert client.post(path + "/tasks/digit-span", json=TASK).status_code == 200
+    assert client.get(path + "/timeline").json()[-1]["event"] == "task"
+    review = client.get(path + "/review").json()
+    assert review[0] == {
+        "n": 1, "stem_url": path + "/review/1.svg", "response": response,
+        "solution": solution, "result": "wrong",
+    }
+    assert client.get(review[0]["stem_url"]).headers["content-type"] == "image/svg+xml"
+    assert client.get(path + "/review/999.svg").status_code == 404
+    assert review[1]["result"] == "not_reached" and review[1]["response"] is None
+    with sqlite3.connect(db) as conn:
+        sid = path.rsplit("/", 1)[1]
+        stored = json.loads(conn.execute("SELECT data FROM sessions WHERE id = ?", (sid,)).fetchone()[0])
+    assert stored["reviewed_at"]
+    assert len(stored["practice_observations"]) == 3
+    recorded = stored["observations"][0]
+    assert recorded["response"] == response and recorded["toggles"] == 7
+    assert recorded["started_at"] <= recorded["ended_at"]
+    report = client.get(path + "/report").json()
+    assert report["trace"][0]["elements_off"] == 1
+    assert report["insights"]["near_misses"]["count"] == 1
+    assert report["insights"]["near_misses"]["iq_if_right"] > report["iq"]["estimate"]
+    assert report["insights"]["by_rule"]
+    assert not report["quality"]["retake_after_review"]
+    assert client.get("/api/results").json()["matrix"][0]["iq"] == report["iq"]["estimate"]
+    retake, _ = start(client)
+    assert finish(client, retake).status_code == 200
+    assert client.get(retake + "/report").json()["quality"]["retake_after_review"]
+    results = client.get("/api/results").json()
+    assert results["personality"] == []
+    assert [entry["session_id"] for entry in results["matrix"]] == [retake.rsplit("/", 1)[1], sid]
+
+
+def test_old_format_session_still_reports(client, db):
+    path, state = until_scored(client)
+    score_one(client, path, state, load_form(DEV)["scored"][0]["solution"])
+    finish(client, path)
+    expected = client.get(path + "/report").json()
+    with sqlite3.connect(db) as conn:
+        sid = path.rsplit("/", 1)[1]
+        row = json.loads(conn.execute("SELECT data FROM sessions WHERE id = ?", (sid,)).fetchone()[0])
+        for key in ("item_started_at", "retake_after_review", "timeline", "scored_at", "practice_observations"):
+            del row[key]
+        row["observations"] = [{key: observation[key] for key in ("correct", "skipped", "rt_ms")}
+                               for observation in row["observations"]]
+        conn.execute("UPDATE sessions SET data = ? WHERE id = ?", (json.dumps(row), sid))
+    report = client.get(path + "/report").json()
+    assert report["score"] == expected["score"]
+    assert report["iq"] == expected["iq"]
+    assert report["trace"][-1]["theta_after"] == report["score"]["theta_eap"]
+    assert client.get(path + "/review").json()[0]["response"] is None
+
+
+def test_system_and_log_have_safe_fields(client, db):
+    path, state = until_scored(client)
+    token = state["item_token"]
+    response = "10100101001100110101"
+    assert client.get(f"{path}/stem/{token}.svg?private-query-marker=yes").status_code == 200
+    score_one(client, path, state, response)
+    assert client.get("/nothing-private-route-marker").status_code == 404
+    system = client.get("/api/system").json()
+    assert system["form_id"] == DEV
+    assert system["database_path"] == str(db)
+    assert system["iq_method_version"] == "iq-anchor-0.1"
+    assert len(system["checks"]) == 3 and all(check["ok"] for check in system["checks"])
+    lines = db.with_suffix(".jsonl").read_text()
+    assert system["log_path"] == str(db.with_suffix(".jsonl"))
+    for private in (token, response, path.rsplit("/", 1)[1], "private-query-marker", "private-route-marker"):
+        assert private not in lines
+    log = [json.loads(line) for line in lines.splitlines()]
+    assert all(set(entry) == {"time", "event", "route", "status", "duration"} for entry in log)
+    assert any(entry["route"] == "/api/sessions/{sid}/stem/{item_token}.svg" for entry in log)
+
+
+def test_personality_routes(client, monkeypatch):
+    from types import SimpleNamespace
+
+    from openiq_app import api
+
+    sample = {
+        "domains": [{"key": "O", "name": "Openness", "percentile": 71}],
+        "quality": {},
+        "reference": {"text": "Study sample", "n": 1, "citation": "Test", "doi": "", "filters": "private metadata"},
+    }
+
+    def unavailable(*_args):
+        raise ModuleNotFoundError(name="openiq_app.personality")
+
+    monkeypatch.setattr(api, "import_module", unavailable)
+    assert client.get("/api/personality/items").status_code == 503
+    assert client.get("/api/personality/results/missing").status_code == 503
+
+    def score_answers(answers, duration):
+        assert answers == dict.fromkeys(range(1, 121), 4) and type(duration) is int and duration == 60000
+        return dict(sample)
+
+    stub = SimpleNamespace(VERSION="stub", items=lambda: {"items": []}, score=score_answers)
+    monkeypatch.setattr(api, "import_module", lambda *_args: stub)
+    assert client.get("/api/personality/items").json() == {"version": "stub", "items": []}
+    answers = dict.fromkeys(map(str, range(1, 121)), 4)
+    for invalid in ({}, {**answers, "1": True}, {**answers, "1": 6}, {**answers, "121": 4}):
+        assert client.post("/api/personality/results", json={"answers": invalid, "duration_ms": 10}).status_code == 422
+    assert client.post("/api/personality/results", json={"answers": answers, "duration_ms": 0.5}).status_code == 422
+    saved = client.post("/api/personality/results", json={"answers": answers, "duration_ms": 60000})
+    assert saved.status_code == 200 and set(saved.json()) == {"id"}
+    result_id = saved.json()["id"]
+    detail = client.get(f"/api/personality/results/{result_id}").json()
+    assert detail["id"] == result_id and detail["domains"] == sample["domains"]
+    assert detail["completed_at_ist"].endswith("+05:30")
+    assert set(detail["reference"]) == {"text", "n", "citation", "doi"}
+    assert client.get("/api/personality/results/missing").status_code == 404
+    assert client.get("/api/results").json()["personality"] == [{
+        "id": result_id, "completed_at_ist": detail["completed_at_ist"], "domains": sample["domains"],
+    }]
