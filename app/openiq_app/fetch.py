@@ -43,9 +43,13 @@ def expected_files(map_path=UPSTREAM_MAP):
     return expected
 
 
+# Per address and per read, not for the whole file. A host with one dead address moves on to the next quickly.
+TIMEOUT = 6
+
+
 def _download(url, temp_file):
     try:
-        with urllib.request.urlopen(url, timeout=60) as response, open(temp_file, "wb") as out:
+        with urllib.request.urlopen(url, timeout=TIMEOUT) as response, open(temp_file, "wb") as out:
             if response.headers.get_content_type() == "text/html":
                 raise FetchError(CLOSED)
             shutil.copyfileobj(response, out)
