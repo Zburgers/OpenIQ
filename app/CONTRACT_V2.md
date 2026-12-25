@@ -133,4 +133,4 @@ to one profile. Results saved before v0.3 are moved into a profile called "Me" o
 ## Without the puzzle files (v0.3)
 
 If the OMIB files are missing and cannot be downloaded, the server starts with form `none`: `n_scored` is 0,
-`POST /api/sessions` answers 503 `puzzles_missing`, and everything else works. `./openiq --dev` still stops with an error.
+`POST /api/sessions` answers 503 `puzzles_missing`, and the extra tasks stay closed because they are saved with a reasoning session. `./openiq --dev` still stops with an error.

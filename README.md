@@ -33,7 +33,7 @@ Your browser opens at `http://127.0.0.1:8765/`. Press Ctrl+C in the terminal to 
 
 The puzzles come from the [Open Matrices Item Bank](https://doi.org/10.3390/jintelligence10030041) (OMIB). **They are not in this repository, and OpenIQ cannot download them at the moment:** as of December 2026 the authors' [OSF project](https://osf.io/4km79/) asks for a sign-in.
 
-Without them, OpenIQ still starts and the personality profile works. To turn the reasoning test on, get these four files from the authors, put them in `external/downloads/omib/`, and start OpenIQ again:
+Without them, OpenIQ still starts and the personality profile works, but the reasoning test and extra tasks stay off. To turn the reasoning test on, get these four files from the authors, put them in `external/downloads/omib/`, and start OpenIQ again:
 
 - `Item Data.xlsx`
 - `Figural Matrices.zip`

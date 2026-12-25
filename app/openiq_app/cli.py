@@ -50,7 +50,7 @@ def main():
         except FetchError as exc:
             if form_id == DEV:
                 parser.exit(1, f"{exc}\n")
-            print(f"{exc}\nStarting without the reasoning test. Everything else works.", file=sys.stderr)
+            print(f"{exc}\nStarting without the reasoning test and extra tasks. The personality profile works.", file=sys.stderr)
         except BuildError as exc:
             parser.exit(1, f"{exc}\n")
         except Exception:
