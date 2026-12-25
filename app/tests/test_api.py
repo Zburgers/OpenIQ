@@ -591,3 +591,25 @@ def test_runs_without_puzzle_files(db, private_temp):
         assert [c["ok"] for c in client.get("/api/system").json()["checks"]] == [False, True]
         result_id = save_personality(client).json()["id"]
         assert client.get(f"/api/personality/results/{result_id}").status_code == 200
+
+
+def test_links_from_other_sites_open_the_page_only(client):
+    link = {"sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document"}
+    for site in ("cross-site", "same-site"):
+        assert client.get("/", headers={**link, "sec-fetch-site": site}).status_code == 200
+        assert client.get("/api/results", headers={**link, "sec-fetch-site": site}).status_code == 403
+        assert client.post("/api/profiles", json={"name": "x"}, headers={**link, "sec-fetch-site": site}).status_code == 403
+    for change in ({"sec-fetch-dest": "iframe"}, {"sec-fetch-mode": "cors"}, {"origin": "https://evil.example"}):
+        assert client.get("/", headers={**link, **change}).status_code == 403
+
+
+def test_public_address_is_allowed_with_its_own_origin_only(db):
+    public = "https://box.example.ts.net:8765"
+    app = create_app(form_id=DEV, port=PORT, database=db, log_path=db.with_suffix(".jsonl"), public_url=public)
+    with TestClient(app, base_url=URL) as client:
+        there = {"host": "box.example.ts.net:8765"}
+        assert client.get("/api/meta").status_code == 200
+        assert client.get("/api/meta", headers=there).status_code == 200
+        assert client.post("/api/profiles", json={"name": "A"}, headers={**there, "origin": public}).status_code == 200
+        for headers in ({**there, "origin": URL}, {"origin": public}, {"host": "box.example.ts.net"}, {"host": "evil.example"}):
+            assert client.post("/api/profiles", json={"name": "B"}, headers=headers).status_code == 403
