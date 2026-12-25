@@ -16,7 +16,7 @@ From the repository root:
    The OMIB item files are not in this repository, and as of December 2026 their [OSF project](https://osf.io/4km79/) asks for a sign-in. If you have the original files, put them in `external/downloads/omib/`; OpenIQ checks them against pinned checksums. Without them the reasoning test cannot be built.
 2. Take the assessment in the browser that opens. Press Ctrl+C in the terminal to stop the server.
 
-What you get: a report with a latent ability estimate and its uncertainty, an IQ estimate with a 95% range, the population percentile that estimate would imply, a breakdown by rule and puzzle, a personality profile compared with 339,977 online volunteers, and the version hashes everything rests on.
+What you get: a report with a latent ability estimate and its uncertainty, an IQ estimate with a 95% range, the population percentile that estimate would imply, a plain verdict with the named IQ range it falls in, a breakdown by rule and puzzle, a personality profile compared with 339,977 online volunteers, and the version hashes everything rests on.
 
 ## What the IQ estimate does and does not mean
 
