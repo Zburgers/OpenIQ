@@ -87,4 +87,4 @@ Do not silently fix statistical code. In particular, preserve the observed poste
 
 ## Current status
 
-This plan is executable but has not been run to completion in this bootstrap. The required Python/CmdStan environment and the long-running upstream fits remain a handoff. `make study-001` therefore exits nonzero with `STUDY_001_STATUS=PLANNED_NOT_EXECUTED` rather than claiming a reproduction.
+The full plan remains pending. `make study-001` runs the feasible checks via `run.sh` and returns nonzero if a feasible check fails. It does not run Stan. See [RESULTS.md](RESULTS.md) for the observed values and compatibility details. G0-4 remains open.

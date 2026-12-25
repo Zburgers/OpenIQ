@@ -2,7 +2,7 @@
 
 ## Status
 
-Planned. This is the first scientific gate for OpenIQ.
+Feasible checks are recorded in [RESULTS.md](RESULTS.md). G0-4 remains open pending the Stan reproduction.
 
 ## Research objective
 
